@@ -1,0 +1,755 @@
+<title>Our Kitchen — Meal Planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#F6F5EC; --card:#FFFFFF; --ink:#20261C; --muted:#6B7263; --line:#E3E2D5;
+  --accent:#3F7A38; --on-accent:#FFFFFF; --accent-soft:#E7F0E2; --accent-line:#C9DCC2;
+  --danger:#BE4B2E; --danger-soft:#F6E4DC; --warn:#A8730A;
+  --shadow:0 8px 28px rgba(32,38,28,.12);
+  --serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#141812; --card:#1D231B; --ink:#ECEFE6; --muted:#9AA391; --line:#2C332A;
+    --accent:#8BC97D; --on-accent:#15230F; --accent-soft:#243521; --accent-line:#3A4C34;
+    --danger:#E08765; --danger-soft:#3A241B; --warn:#D9A64A;
+    --shadow:0 8px 28px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="light"]{
+  --bg:#F6F5EC; --card:#FFFFFF; --ink:#20261C; --muted:#6B7263; --line:#E3E2D5;
+  --accent:#3F7A38; --on-accent:#FFFFFF; --accent-soft:#E7F0E2; --accent-line:#C9DCC2;
+  --danger:#BE4B2E; --danger-soft:#F6E4DC; --warn:#A8730A;
+  --shadow:0 8px 28px rgba(32,38,28,.12);
+}
+:root[data-theme="dark"]{
+  --bg:#141812; --card:#1D231B; --ink:#ECEFE6; --muted:#9AA391; --line:#2C332A;
+  --accent:#8BC97D; --on-accent:#15230F; --accent-soft:#243521; --accent-line:#3A4C34;
+  --danger:#E08765; --danger-soft:#3A241B; --warn:#D9A64A;
+  --shadow:0 8px 28px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+input,select{font:inherit;color:var(--ink)}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+
+/* header */
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:22px 2px 6px;position:sticky;top:0;background:var(--bg);z-index:5}
+.top h1{font-family:var(--serif);font-weight:600;font-size:30px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.top .sub{color:var(--muted);font-size:13px;margin:2px 2px 14px}
+.gear{color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding:6px 2px}
+.gear:hover{color:var(--accent)}
+
+/* tab bar */
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);z-index:40}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;color:var(--muted);font-size:10.5px;letter-spacing:.02em}
+.tab .ic{font-size:20px;line-height:1}
+.tab.on{color:var(--accent);font-weight:600}
+
+/* cards & lists */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h3{font-family:var(--serif);font-size:19px;font-weight:600;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums}
+.hr{border:none;border-top:1px solid var(--line);margin:12px 0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--on-accent);
+  font-weight:600;font-size:15px;padding:12px 18px;border-radius:12px;width:100%}
+.btn.ghost{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-line)}
+.btn.quiet{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.btn.slim{width:auto;padding:9px 14px;font-size:14px}
+.btnrow{display:flex;gap:10px}
+.btnrow .btn{flex:1}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);
+  border:1px solid var(--accent-line);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:500}
+.chip.bad{background:var(--danger-soft);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+.chip .x{font-weight:700;opacity:.65;padding:0 2px}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.addrow input::placeholder{color:var(--muted)}
+
+/* recipe list */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:10px 0}
+.seg button{padding:8px 4px;border-radius:9px;font-size:13.5px;font-weight:500;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.search{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:4px}
+.search::placeholder{color:var(--muted)}
+.rlist{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.ritem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;width:100%;display:flex;flex-direction:column;gap:4px}
+.ritem:active{transform:scale(.99)}
+.ritem .nm{font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.ritem .meta{color:var(--muted);font-size:13px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.badge{font-size:11.5px;font-weight:600;letter-spacing:.03em;border-radius:6px;padding:3px 7px}
+.badge.match{background:var(--accent-soft);color:var(--accent)}
+.badge.lo{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.badge.avoid{background:var(--danger-soft);color:var(--danger)}
+.badge.new{background:var(--bg);color:var(--warn);border:1px solid var(--line)}
+
+/* sheet */
+.backdrop{position:fixed;inset:0;background:rgba(15,18,12,.5);z-index:50;opacity:0;transition:opacity .2s}
+.backdrop.show{opacity:1}
+.sheet{position:fixed;bottom:0;left:50%;transform:translate(-50%,105%);width:100%;max-width:480px;z-index:51;
+  background:var(--card);border-radius:22px 22px 0 0;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto;
+  padding:10px 20px calc(24px + env(safe-area-inset-bottom));transition:transform .28s cubic-bezier(.32,.72,.28,1)}
+.sheet.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){.sheet,.backdrop{transition:none}}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 14px}
+.sheet h2{font-family:var(--serif);font-size:24px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.sheet h4{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.ing{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.ing:last-child{border-bottom:none}
+.ing .q{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ing .have{color:var(--accent);font-weight:600;margin-left:6px;font-size:12px}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.stepper{display:flex;align-items:center;gap:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;justify-content:center}
+.stepper button{width:38px;height:38px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:600;color:var(--accent)}
+.stepper .v{font-weight:700;font-size:17px;min-width:96px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* plan */
+.day{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.day.today{border-color:var(--accent-line);box-shadow:0 0 0 1px var(--accent-line)}
+.day .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px}
+.day .dh b{font-family:var(--serif);font-size:17px}
+.slot{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 16px;border-top:1px solid var(--line)}
+.slot .tag{font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--muted);width:24px}
+.slot .what{flex:1;font-size:15px}
+.slot .what.empty{color:var(--muted)}
+.slot .cal{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.calbar{height:6px;border-radius:3px;background:var(--bg);margin:0 16px 12px;overflow:hidden;border:1px solid var(--line)}
+.calbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.calbar.over i{background:var(--danger)}
+
+/* grocery */
+.gsec{margin-bottom:4px}
+.gsec h4{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:16px 2px 8px}
+.gitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:8px}
+.gitem .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--on-accent);font-size:14px;font-weight:700}
+.gitem.done .box{background:var(--accent);border-color:var(--accent)}
+.gitem.done .nm{text-decoration:line-through;color:var(--muted)}
+.gitem .nm{flex:1;font-size:15px}
+.gitem .q{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+
+/* today */
+.ring{width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+.ring .in{width:92px;height:92px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.ring .in b{font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ring .in span{font-size:11px;color:var(--muted)}
+.empty-note{color:var(--muted);font-size:14px;padding:6px 2px}
+.toast{position:fixed;bottom:calc(104px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:500;opacity:0;transition:.25s;z-index:60;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+label.fld{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+input.fld-in{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.slotpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.slotpick button{padding:9px 2px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:500}
+.slotpick button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+</style>
+
+<div class="app">
+  <div class="top">
+    <div>
+      <h1 id="ttl">Today</h1>
+    </div>
+    <button class="gear" onclick="show('settings')">Settings</button>
+  </div>
+  <div class="sub" id="subttl"></div>
+
+  <!-- TODAY -->
+  <section id="v-today">
+    <div class="card">
+      <div class="row" style="gap:18px">
+        <div class="ring" id="calring"><div class="in"><b id="calnum">0</b><span>of <span id="caltgt">2000</span> kcal</span></div></div>
+        <div style="flex:1">
+          <h3 style="margin-bottom:4px" id="todayname">Today</h3>
+          <div class="muted small" id="todaysum">Nothing planned yet.</div>
+        </div>
+      </div>
+    </div>
+    <div id="todaymeals"></div>
+    <div class="card">
+      <h3>Log a snack or extra</h3>
+      <div class="addrow">
+        <input id="snackname" placeholder="e.g. Latte" aria-label="Snack name">
+        <input id="snackcal" placeholder="kcal" inputmode="numeric" style="max-width:84px" aria-label="Calories">
+        <button class="btn slim" onclick="addSnack()">Add</button>
+      </div>
+      <div id="snacklist" style="margin-top:10px"></div>
+    </div>
+    <button class="btn ghost" onclick="suggest()" style="margin-bottom:10px">✦ &nbsp;Suggest something new for us</button>
+  </section>
+
+  <!-- RECIPES -->
+  <section id="v-recipes" class="hidden">
+    <input class="search" id="rsearch" placeholder="Search recipes or ingredients…" oninput="renderRecipes()">
+    <div class="seg" id="mealseg">
+      <button class="on" data-m="all" onclick="setMeal('all')">All</button>
+      <button data-m="breakfast" onclick="setMeal('breakfast')">Breakfast</button>
+      <button data-m="lunch" onclick="setMeal('lunch')">Lunch</button>
+      <button data-m="dinner" onclick="setMeal('dinner')">Dinner</button>
+    </div>
+    <div class="row between">
+      <label class="row small muted" style="gap:6px;cursor:pointer">
+        <input type="checkbox" id="showavoid" onchange="renderRecipes()"> Show avoided foods
+      </label>
+      <button class="gear" onclick="suggest()">✦ Surprise us</button>
+    </div>
+    <div class="rlist" id="rlist"></div>
+  </section>
+
+  <!-- PLAN -->
+  <section id="v-plan" class="hidden">
+    <div class="row between" style="margin-bottom:10px">
+      <div class="muted small">Tap a slot to plan a meal. Calories shown per person.</div>
+      <button class="gear" onclick="clearWeek()">Clear</button>
+    </div>
+    <div id="plangrid"></div>
+  </section>
+
+  <!-- GROCERY -->
+  <section id="v-grocery" class="hidden">
+    <div class="muted small" style="margin-bottom:6px">Built from this week's plan, minus what you have on hand.</div>
+    <div class="addrow" style="margin-bottom:6px">
+      <input id="gadd" placeholder="Add your own item…" onkeydown="if(event.key==='Enter')addGrocery()">
+      <button class="btn slim" onclick="addGrocery()">Add</button>
+    </div>
+    <div id="glist"></div>
+    <button class="btn quiet" onclick="clearChecked()" style="margin-top:8px">Clear checked items</button>
+  </section>
+
+  <!-- PANTRY -->
+  <section id="v-pantry" class="hidden">
+    <div class="card">
+      <h3>Fresh &amp; current</h3>
+      <div class="muted small" style="margin-bottom:10px">What's in the fridge and on the counter right now. Tap to remove.</div>
+      <div class="chips" id="onhandchips"></div>
+      <div class="addrow">
+        <input id="onhandadd" placeholder="e.g. chicken thighs" onkeydown="if(event.key==='Enter')addOnHand()">
+        <button class="btn slim" onclick="addOnHand()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Staples we always keep</h3>
+      <div class="muted small" style="margin-bottom:10px">Counted as “on hand” for recipe matching and skipped on grocery lists.</div>
+      <div class="chips" id="staplechips"></div>
+      <div class="addrow">
+        <input id="stapleadd" placeholder="e.g. olive oil" onkeydown="if(event.key==='Enter')addStaple()">
+        <button class="btn slim" onclick="addStaple()">Add</button>
+      </div>
+    </div>
+    <button class="btn ghost" onclick="confirmPantry()">✓ &nbsp;Everything is up to date</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-settings" class="hidden">
+    <div class="card">
+      <h3>Foods we don't eat</h3>
+      <div class="muted small" style="margin-bottom:10px">Recipes containing these are never suggested. You can still find them with “Show avoided foods.”</div>
+      <div class="chips" id="avoidchips"></div>
+      <div class="addrow">
+        <input id="avoidadd" placeholder="e.g. mushrooms, cilantro, pork" onkeydown="if(event.key==='Enter')addAvoid()">
+        <button class="btn slim" onclick="addAvoid()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Things we love</h3>
+      <div class="muted small" style="margin-bottom:10px">Cuisines or ingredients — suggestions lean toward these.</div>
+      <div class="chips" id="lovechips"></div>
+      <div class="addrow">
+        <input id="loveadd" placeholder="e.g. Thai, salmon, pasta" onkeydown="if(event.key==='Enter')addLove()">
+        <button class="btn slim" onclick="addLove()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Household</h3>
+      <label class="fld" for="tgt">Daily calorie target (per person)</label>
+      <input class="fld-in num" id="tgt" inputmode="numeric" onchange="setTarget(this.value)">
+      <label class="fld" for="serv">Usual servings to cook</label>
+      <input class="fld-in num" id="serv" inputmode="numeric" onchange="setServ(this.value)">
+    </div>
+    <button class="btn danger" onclick="resetAll()">Erase all data and start over</button>
+    <p class="muted small" style="text-align:center">Everything is stored privately on this device.</p>
+  </section>
+
+  <nav class="tabbar" aria-label="Main">
+    <button class="tab on" id="t-today" onclick="show('today')"><span class="ic">☀︎</span>Today</button>
+    <button class="tab" id="t-recipes" onclick="show('recipes')"><span class="ic">🍳</span>Recipes</button>
+    <button class="tab" id="t-plan" onclick="show('plan')"><span class="ic">📅</span>Plan</button>
+    <button class="tab" id="t-grocery" onclick="show('grocery')"><span class="ic">🧺</span>Grocery</button>
+    <button class="tab" id="t-pantry" onclick="show('pantry')"><span class="ic">🥕</span>Pantry</button>
+  </nav>
+</div>
+
+<div class="backdrop hidden" id="backdrop" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ RECIPE DATA ============ */
+/* cat: p produce · m meat/seafood · d dairy/eggs · g bakery/grains · c pantry · f frozen · s spices/condiments */
+function R(name,cuisine,meal,time,serves,cal,tags,ing,steps){return {name,cuisine,meal,time,serves,cal,tags,ing,steps};}
+const DB=[
+R("Veggie Scramble with Feta","American","breakfast",15,2,320,["vegetarian","eggs"],
+ [[4,"","eggs","d"],[2,"cup","baby spinach","p"],[1,"","tomato","p"],[.33,"cup","feta cheese","d"],[1,"tbsp","olive oil","s"],[0,"","salt","s"],[0,"","black pepper","s"]],
+ ["Warm olive oil in a nonstick pan over medium heat.","Add spinach and diced tomato; cook 2 minutes until wilted.","Pour in beaten eggs, scramble gently until just set.","Crumble feta over the top, season, and serve."]),
+R("Overnight Oats with Berries","American","breakfast",5,2,340,["vegetarian","make-ahead"],
+ [[1,"cup","rolled oats","g"],[1,"cup","milk","d"],[.5,"cup","greek yogurt","d"],[1,"tbsp","honey","c"],[1,"cup","mixed berries","p"],[1,"tbsp","chia seeds","c"]],
+ ["Stir oats, milk, yogurt, honey, and chia in a jar.","Refrigerate overnight (or at least 4 hours).","Top with berries before serving."]),
+R("Greek Yogurt Parfait","Mediterranean","breakfast",5,2,290,["vegetarian","quick"],
+ [[1.5,"cup","greek yogurt","d"],[.5,"cup","granola","g"],[1,"cup","mixed berries","p"],[1,"tbsp","honey","c"]],
+ ["Layer yogurt, granola, and berries in glasses.","Drizzle with honey and serve."]),
+R("Banana Pancakes","American","breakfast",20,2,420,["vegetarian","weekend"],
+ [[1,"cup","flour","c"],[1,"tsp","baking powder","c"],[1,"","banana","p"],[1,"","egg","d"],[.75,"cup","milk","d"],[1,"tbsp","butter","d"],[2,"tbsp","maple syrup","c"]],
+ ["Whisk flour and baking powder; mash in the banana, egg, and milk.","Cook ladlefuls in a buttered pan until bubbles form; flip.","Serve warm with maple syrup."]),
+R("Avocado Toast with Egg","American","breakfast",10,2,380,["vegetarian","quick"],
+ [[2,"slice","sourdough bread","g"],[1,"","avocado","p"],[2,"","eggs","d"],[.5,"","lemon","p"],[0,"","chili flakes","s"],[0,"","salt","s"]],
+ ["Toast the bread. Mash avocado with lemon juice and salt.","Fry or poach the eggs to your liking.","Spread avocado on toast, top with egg and chili flakes."]),
+R("Breakfast Burritos","Mexican","breakfast",20,2,480,["eggs","hearty"],
+ [[4,"","eggs","d"],[2,"","flour tortillas","g"],[.5,"cup","black beans","c"],[.5,"cup","shredded cheddar","d"],[.25,"cup","salsa","s"],[1,"","avocado","p"]],
+ ["Scramble the eggs; warm the beans.","Warm tortillas, then fill with eggs, beans, cheese, salsa, and sliced avocado.","Roll tightly and toast seam-side down for 1 minute."]),
+R("Shakshuka","Middle Eastern","breakfast",30,2,350,["vegetarian","one-pan"],
+ [[4,"","eggs","d"],[1,"can","crushed tomatoes","c"],[1,"","onion","p"],[1,"","red bell pepper","p"],[2,"clove","garlic","p"],[1,"tsp","cumin","s"],[1,"tsp","paprika","s"],[2,"slice","crusty bread","g"]],
+ ["Sauté sliced onion and pepper until soft; add garlic and spices.","Pour in tomatoes; simmer 10 minutes.","Make wells, crack in eggs, cover and cook until whites set.","Serve from the pan with bread."]),
+R("Peanut Butter Banana Smoothie","American","breakfast",5,2,310,["vegetarian","quick"],
+ [[2,"","bananas","p"],[2,"tbsp","peanut butter","c"],[1.5,"cup","milk","d"],[.5,"cup","greek yogurt","d"],[1,"tsp","honey","c"]],
+ ["Blend everything until smooth.","Add a handful of ice for a thicker shake."]),
+R("Chicken Caesar Wraps","American","lunch",15,2,520,["chicken","quick"],
+ [[2,"cup","cooked chicken breast","m"],[2,"","flour tortillas","g"],[2,"cup","romaine lettuce","p"],[3,"tbsp","caesar dressing","s"],[.25,"cup","parmesan","d"]],
+ ["Toss chopped romaine and chicken with dressing and parmesan.","Pile into tortillas, roll tightly, and slice in half."]),
+R("Caprese Sandwiches","Italian","lunch",10,2,450,["vegetarian","no-cook"],
+ [[1,"","baguette","g"],[8,"oz","fresh mozzarella","d"],[2,"","tomatoes","p"],[1,"cup","fresh basil","p"],[2,"tbsp","balsamic glaze","s"],[1,"tbsp","olive oil","s"]],
+ ["Split the baguette and drizzle with olive oil.","Layer sliced mozzarella, tomato, and basil.","Finish with balsamic glaze, salt, and pepper."]),
+R("Tuna Salad Sandwiches","American","lunch",10,2,430,["fish","no-cook"],
+ [[2,"can","tuna","c"],[3,"tbsp","mayonnaise","s"],[1,"stalk","celery","p"],[.25,"","red onion","p"],[4,"slice","whole grain bread","g"],[2,"leaf","lettuce","p"]],
+ ["Mix drained tuna with mayo, diced celery, and onion.","Assemble sandwiches with lettuce. Season to taste."]),
+R("Greek Salad with Chickpeas","Mediterranean","lunch",15,2,390,["vegetarian","no-cook"],
+ [[1,"can","chickpeas","c"],[1,"","cucumber","p"],[2,"","tomatoes","p"],[.5,"","red onion","p"],[.5,"cup","feta cheese","d"],[.33,"cup","kalamata olives","c"],[3,"tbsp","olive oil","s"],[1,"","lemon","p"],[1,"tsp","dried oregano","s"]],
+ ["Chop vegetables; combine with rinsed chickpeas and olives.","Whisk olive oil, lemon juice, and oregano; toss.","Top with feta and a grind of pepper."]),
+R("Chicken Noodle Soup","American","lunch",40,4,320,["chicken","comfort"],
+ [[2,"","chicken breasts","m"],[6,"cup","chicken broth","c"],[2,"","carrots","p"],[2,"stalk","celery","p"],[1,"","onion","p"],[4,"oz","egg noodles","g"],[1,"tsp","dried thyme","s"]],
+ ["Simmer chicken in broth with thyme 15 minutes; remove and shred.","Add chopped carrot, celery, and onion; simmer 10 minutes.","Add noodles and shredded chicken; cook until tender."]),
+R("Turkey Club Sandwiches","American","lunch",10,2,540,["quick"],
+ [[6,"slice","bread","g"],[6,"oz","sliced turkey","m"],[4,"slice","bacon","m"],[1,"","tomato","p"],[2,"leaf","lettuce","p"],[2,"tbsp","mayonnaise","s"]],
+ ["Cook bacon until crisp; toast the bread.","Stack turkey, bacon, lettuce, and tomato with mayo between toast layers.","Secure with picks and quarter."]),
+R("Quinoa Power Bowls","American","lunch",25,2,470,["vegetarian","meal-prep"],
+ [[1,"cup","quinoa","c"],[1,"can","chickpeas","c"],[2,"cup","kale","p"],[1,"","avocado","p"],[.5,"cup","shredded carrots","p"],[3,"tbsp","tahini","s"],[1,"","lemon","p"]],
+ ["Cook quinoa per package. Roast or pan-crisp the chickpeas.","Massage kale with a little lemon and salt.","Bowl it up; whisk tahini with lemon juice and water to drizzle."]),
+R("Tomato Soup & Grilled Cheese","American","lunch",25,2,560,["vegetarian","comfort"],
+ [[1,"can","crushed tomatoes","c"],[1,"cup","vegetable broth","c"],[.33,"cup","heavy cream","d"],[1,"","onion","p"],[4,"slice","bread","g"],[4,"slice","cheddar cheese","d"],[2,"tbsp","butter","d"]],
+ ["Sauté onion; add tomatoes and broth, simmer 10 minutes, then blend with cream.","Butter bread, fill with cheddar, and griddle until golden.","Serve dunked, obviously."]),
+R("Cobb Salad","American","lunch",20,2,510,["chicken","no-cook"],
+ [[2,"cup","cooked chicken breast","m"],[2,"","eggs","d"],[4,"slice","bacon","m"],[1,"","avocado","p"],[4,"cup","romaine lettuce","p"],[.5,"cup","cherry tomatoes","p"],[.33,"cup","blue cheese","d"],[3,"tbsp","ranch dressing","s"]],
+ ["Hard-boil eggs; crisp the bacon.","Arrange rows of chicken, egg, bacon, avocado, and tomato over lettuce.","Scatter blue cheese and dress."]),
+R("Veggie Quesadillas","Mexican","lunch",15,2,440,["vegetarian","quick"],
+ [[2,"","flour tortillas","g"],[1,"","red bell pepper","p"],[.5,"","onion","p"],[.5,"cup","corn","f"],[1,"cup","shredded cheddar","d"],[.25,"cup","salsa","s"],[.25,"cup","sour cream","d"]],
+ ["Sauté pepper, onion, and corn until charred at the edges.","Fill tortillas with veg and cheese; fold.","Toast in the pan until crisp; serve with salsa and sour cream."]),
+R("BLT Sandwiches","American","lunch",15,2,470,["quick"],
+ [[6,"slice","bacon","m"],[4,"slice","sourdough bread","g"],[1,"","tomato","p"],[2,"leaf","lettuce","p"],[2,"tbsp","mayonnaise","s"]],
+ ["Cook bacon until crisp; toast the bread.","Spread mayo, layer bacon, lettuce, and thick tomato slices.","Season the tomato — it matters."]),
+R("Soba Noodle Salad","Japanese","lunch",20,2,410,["vegetarian","cold"],
+ [[6,"oz","soba noodles","g"],[1,"","cucumber","p"],[1,"","carrot","p"],[2,"","scallions","p"],[2,"tbsp","soy sauce","s"],[1,"tbsp","sesame oil","s"],[1,"tbsp","rice vinegar","s"],[1,"tsp","sesame seeds","s"]],
+ ["Cook soba; rinse under cold water.","Whisk soy, sesame oil, and vinegar.","Toss noodles with julienned veg and dressing; top with sesame seeds."]),
+R("Spaghetti Bolognese","Italian","dinner",45,4,620,["beef","comfort"],
+ [[1,"lb","ground beef","m"],[12,"oz","spaghetti","g"],[1,"can","crushed tomatoes","c"],[1,"","onion","p"],[2,"","carrots","p"],[3,"clove","garlic","p"],[2,"tbsp","tomato paste","c"],[.5,"cup","parmesan","d"],[1,"tsp","dried oregano","s"]],
+ ["Brown beef; remove. Soften diced onion, carrot, and garlic.","Stir in tomato paste, then tomatoes, oregano, and beef; simmer 25 minutes.","Cook spaghetti; toss with sauce and finish with parmesan."]),
+R("Chicken Stir-Fry","Chinese","dinner",25,2,480,["chicken","quick"],
+ [[1,"lb","chicken breasts","m"],[2,"cup","broccoli florets","p"],[1,"","red bell pepper","p"],[2,"clove","garlic","p"],[1,"tbsp","ginger","p"],[3,"tbsp","soy sauce","s"],[1,"tbsp","cornstarch","c"],[1,"cup","rice","c"]],
+ ["Start the rice. Slice chicken; toss with cornstarch and half the soy.","Stir-fry chicken in a hot pan; set aside.","Stir-fry veg, garlic, and ginger; return chicken with remaining soy and a splash of water.","Serve over rice."]),
+R("Sheet-Pan Lemon Salmon","American","dinner",25,2,450,["fish","one-pan"],
+ [[2,"fillet","salmon","m"],[1,"lb","baby potatoes","p"],[2,"cup","green beans","p"],[1,"","lemon","p"],[2,"tbsp","olive oil","s"],[2,"clove","garlic","p"],[1,"tsp","dried dill","s"]],
+ ["Roast halved potatoes with oil at 425°F for 15 minutes.","Push aside; add salmon and green beans with garlic, dill, and lemon slices.","Roast 12 more minutes until salmon flakes."]),
+R("Beef Tacos","Mexican","dinner",25,4,510,["beef","crowd-pleaser"],
+ [[1,"lb","ground beef","m"],[8,"","corn tortillas","g"],[1,"tbsp","chili powder","s"],[1,"tsp","cumin","s"],[1,"cup","shredded cheddar","d"],[2,"cup","shredded lettuce","p"],[1,"","tomato","p"],[.5,"cup","salsa","s"]],
+ ["Brown beef with chili powder, cumin, and salt; splash of water to sauce it.","Warm tortillas in a dry pan.","Build tacos with cheese, lettuce, tomato, and salsa."]),
+R("Margherita Flatbread Pizza","Italian","dinner",20,2,540,["vegetarian","quick"],
+ [[2,"","flatbreads","g"],[.5,"cup","tomato sauce","c"],[8,"oz","fresh mozzarella","d"],[1,"cup","fresh basil","p"],[1,"tbsp","olive oil","s"]],
+ ["Heat oven to 450°F with a tray inside.","Top flatbreads with sauce and torn mozzarella.","Bake 8–10 minutes; finish with basil and olive oil."]),
+R("Chicken Tikka Masala","Indian","dinner",40,4,580,["chicken","spiced"],
+ [[1.5,"lb","chicken thighs","m"],[1,"cup","greek yogurt","d"],[1,"can","crushed tomatoes","c"],[1,"cup","heavy cream","d"],[1,"","onion","p"],[3,"clove","garlic","p"],[1,"tbsp","garam masala","s"],[1,"tbsp","ginger","p"],[1.5,"cup","rice","c"]],
+ ["Marinate chicken in yogurt, half the garam masala, and salt (20 min or overnight).","Sear chicken; set aside. Soften onion, garlic, and ginger.","Add tomatoes and remaining spice; simmer, then blend smooth with cream.","Return chicken; simmer 10 minutes. Serve over rice."]),
+R("Chicken Pad Thai","Thai","dinner",30,2,560,["chicken","noodles"],
+ [[8,"oz","rice noodles","g"],[1,"lb","chicken breasts","m"],[2,"","eggs","d"],[2,"cup","bean sprouts","p"],[3,"","scallions","p"],[3,"tbsp","fish sauce","s"],[2,"tbsp","brown sugar","c"],[1,"","lime","p"],[.33,"cup","peanuts","c"]],
+ ["Soak noodles per package. Whisk fish sauce, sugar, and lime juice.","Stir-fry sliced chicken; push aside and scramble eggs.","Add noodles and sauce; toss hard for 2 minutes.","Fold in sprouts and scallions; top with peanuts and lime."]),
+R("Smash Burgers","American","dinner",20,2,650,["beef","weekend"],
+ [[1,"lb","ground beef","m"],[2,"","burger buns","g"],[2,"slice","cheddar cheese","d"],[2,"leaf","lettuce","p"],[1,"","tomato","p"],[.25,"","red onion","p"],[2,"tbsp","mayonnaise","s"],[1,"tbsp","ketchup","s"]],
+ ["Divide beef into 4 loose balls; smash flat on a ripping-hot pan.","Season hard; flip when crusty, add cheese, stack in pairs.","Toast buns; sauce them; build with lettuce, tomato, and onion."]),
+R("Roast Chicken Thighs & Potatoes","American","dinner",50,4,540,["chicken","one-pan"],
+ [[8,"","chicken thighs","m"],[1.5,"lb","baby potatoes","p"],[1,"","lemon","p"],[4,"clove","garlic","p"],[2,"tbsp","olive oil","s"],[1,"tbsp","dried rosemary","s"]],
+ ["Toss potatoes and smashed garlic with oil in a roasting pan.","Nestle in seasoned thighs, skin up, with lemon wedges and rosemary.","Roast at 425°F for 40 minutes until skin is crisp."]),
+R("Shrimp Scampi","Italian","dinner",20,2,520,["seafood","quick"],
+ [[1,"lb","shrimp","m"],[8,"oz","linguine","g"],[4,"clove","garlic","p"],[3,"tbsp","butter","d"],[.33,"cup","white wine","c"],[1,"","lemon","p"],[.25,"cup","parsley","p"],[0,"","chili flakes","s"]],
+ ["Cook linguine; save a cup of pasta water.","Sizzle garlic in butter; add shrimp until just pink.","Add wine and lemon juice; reduce 2 minutes.","Toss with pasta, parsley, and chili flakes, loosening with pasta water."]),
+R("Black Bean Chili","Mexican","dinner",40,4,380,["vegetarian","make-ahead"],
+ [[2,"can","black beans","c"],[1,"can","crushed tomatoes","c"],[1,"","onion","p"],[1,"","red bell pepper","p"],[3,"clove","garlic","p"],[2,"tbsp","chili powder","s"],[1,"tsp","cumin","s"],[.5,"cup","sour cream","d"],[1,"cup","shredded cheddar","d"]],
+ ["Soften onion and pepper; add garlic and spices for 1 minute.","Add beans and tomatoes; simmer 25 minutes.","Serve with sour cream and cheddar."]),
+R("Teriyaki Chicken Bowls","Japanese","dinner",30,2,530,["chicken","bowls"],
+ [[1,"lb","chicken thighs","m"],[1,"cup","rice","c"],[2,"cup","broccoli florets","p"],[.33,"cup","soy sauce","s"],[2,"tbsp","honey","c"],[1,"tbsp","ginger","p"],[1,"tbsp","rice vinegar","s"],[1,"tsp","sesame seeds","s"]],
+ ["Start rice; steam broccoli.","Sear chicken pieces until browned.","Add soy, honey, ginger, and vinegar; simmer until glossy.","Bowl over rice with broccoli; sprinkle sesame."]),
+R("Mushroom Risotto","Italian","dinner",45,2,560,["vegetarian","cozy"],
+ [[1,"cup","arborio rice","c"],[8,"oz","mushrooms","p"],[4,"cup","vegetable broth","c"],[.5,"","onion","p"],[.5,"cup","white wine","c"],[.5,"cup","parmesan","d"],[2,"tbsp","butter","d"]],
+ ["Brown mushrooms in butter; set aside.","Soften onion; toast rice 2 minutes; add wine.","Ladle in warm broth gradually, stirring, ~20 minutes.","Fold in mushrooms, parmesan, and more butter."]),
+R("Crispy Fish Tacos","Mexican","dinner",30,2,540,["fish"],
+ [[1,"lb","white fish fillets","m"],[6,"","corn tortillas","g"],[2,"cup","shredded cabbage","p"],[.33,"cup","sour cream","d"],[1,"","lime","p"],[.5,"cup","flour","c"],[1,"tsp","paprika","s"],[.25,"cup","salsa","s"]],
+ ["Dredge fish pieces in seasoned flour; pan-fry until golden.","Whisk sour cream with lime for crema.","Load warm tortillas with cabbage, fish, crema, and salsa."]),
+R("Pork Chops with Apples","American","dinner",30,2,520,["pork","autumn"],
+ [[2,"","pork chops","m"],[2,"","apples","p"],[1,"","onion","p"],[2,"tbsp","butter","d"],[1,"tbsp","dijon mustard","s"],[.5,"cup","chicken broth","c"],[1,"tsp","dried thyme","s"]],
+ ["Sear seasoned chops 4 minutes a side; rest on a plate.","Soften sliced apple and onion in butter with thyme.","Add broth and mustard; reduce, return chops to warm through."]),
+R("Eggplant Parmesan","Italian","dinner",50,4,490,["vegetarian","baked"],
+ [[2,"","eggplants","p"],[2,"cup","tomato sauce","c"],[8,"oz","fresh mozzarella","d"],[.5,"cup","parmesan","d"],[1,"cup","breadcrumbs","c"],[2,"","eggs","d"],[1,"cup","fresh basil","p"]],
+ ["Bread eggplant slices (egg, then crumbs); bake at 425°F until golden.","Layer with sauce and both cheeses in a baking dish.","Bake 20 minutes until bubbling; finish with basil."]),
+R("Beef & Broccoli","Chinese","dinner",25,2,510,["beef","quick"],
+ [[1,"lb","flank steak","m"],[3,"cup","broccoli florets","p"],[3,"tbsp","soy sauce","s"],[1,"tbsp","cornstarch","c"],[2,"clove","garlic","p"],[1,"tbsp","ginger","p"],[1,"tbsp","brown sugar","c"],[1,"cup","rice","c"]],
+ ["Start rice. Slice beef thin; toss with cornstarch and a little soy.","Sear beef hard; set aside. Stir-fry broccoli, garlic, and ginger.","Return beef with soy, sugar, and a splash of water; toss until glossy."]),
+R("Coconut Chickpea Curry","Indian","dinner",30,4,440,["vegetarian","pantry"],
+ [[2,"can","chickpeas","c"],[1,"can","coconut milk","c"],[1,"can","crushed tomatoes","c"],[1,"","onion","p"],[3,"clove","garlic","p"],[1,"tbsp","curry powder","s"],[2,"cup","baby spinach","p"],[1.5,"cup","rice","c"]],
+ ["Soften onion; add garlic and curry powder for 1 minute.","Add tomatoes, coconut milk, and chickpeas; simmer 15 minutes.","Wilt in spinach; serve over rice."]),
+R("Spaghetti Carbonara","Italian","dinner",25,2,610,["pork","classic"],
+ [[8,"oz","spaghetti","g"],[4,"oz","pancetta","m"],[2,"","eggs","d"],[.75,"cup","parmesan","d"],[0,"","black pepper","s"]],
+ ["Cook spaghetti; reserve a cup of pasta water.","Crisp pancetta. Whisk eggs with parmesan and lots of pepper.","Off heat, toss hot pasta with pancetta, then egg mixture, loosening with pasta water until silky."]),
+R("Stuffed Bell Peppers","American","dinner",50,4,430,["beef","baked"],
+ [[4,"","bell peppers","p"],[1,"lb","ground beef","m"],[1,"cup","rice","c"],[1,"can","crushed tomatoes","c"],[1,"","onion","p"],[1,"cup","shredded cheddar","d"],[1,"tsp","dried oregano","s"]],
+ ["Cook rice. Brown beef with onion and oregano; stir in half the tomatoes and the rice.","Fill halved peppers; spoon remaining tomato around them.","Bake covered at 375°F 30 minutes; top with cheese, bake 10 more."]),
+];
+DB.forEach((r,i)=>r.id=i);
+
+const CATNAMES={p:"Produce",m:"Meat & Seafood",d:"Dairy & Eggs",g:"Bakery & Grains",c:"Pantry",f:"Frozen",s:"Spices & Condiments",o:"Other"};
+const CATORDER=["p","m","d","g","c","f","s","o"];
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const MEALS=["breakfast","lunch","dinner"];
+const MTAG={breakfast:"B",lunch:"L",dinner:"D"};
+
+/* ============ STATE ============ */
+const KEY="our-kitchen-v1";
+const DEFAULT={
+  onboarded:false, avoid:[], love:[],
+  staples:["olive oil","salt","black pepper","butter","garlic","eggs","flour","soy sauce","rice"],
+  onHand:[], lastPantryCheck:"",
+  plan:{}, // "day-meal" -> {id, servings}
+  target:2000, servings:2,
+  snacks:{}, // dateKey -> [{n,c}]
+  checked:{}, extras:[], history:[]
+};
+let S=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?Object.assign({},DEFAULT,s):structuredClone(DEFAULT);}catch(e){return structuredClone(DEFAULT);}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function todayKey(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function todayIdx(){return (new Date().getDay()+6)%7;}
+
+/* ============ HELPERS ============ */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function norm(s){return String(s).toLowerCase().trim().replace(/s$/,"");}
+function pantryAll(){return [...S.staples,...S.onHand].map(norm);}
+function hasIng(name){const n=norm(name);return pantryAll().some(p=>{if(!p)return false;if(p.length<3||n.length<3)return p===n;return n.includes(p)||p.includes(n);});}
+/* broad avoid-terms also catch the specific foods they imply */
+const SYN={
+  pork:["bacon","pancetta","ham","prosciutto","sausage","chorizo","pork"],
+  beef:["ground beef","steak","flank"],
+  meat:["chicken","beef","pork","bacon","turkey","steak","pancetta","ham","sausage","salmon","shrimp","tuna","fish","pepperoni"],
+  fish:["salmon","tuna","cod","anchov","white fish"],
+  seafood:["shrimp","prawn","crab","lobster","scallop","salmon","tuna","fish","clam","mussel"],
+  shellfish:["shrimp","prawn","crab","lobster","scallop","clam","mussel"],
+  dairy:["milk","cheese","butter","cream","yogurt","mozzarella","parmesan","feta","cheddar"],
+  nut:["peanut","almond","cashew","walnut","pecan","pistachio"],
+  gluten:["flour","bread","pasta","spaghetti","linguine","noodle","tortilla","bun","baguette","breadcrumb","flatbread","granola","soba"]
+};
+function expandTerm(n){const out=[n];for(const k in SYN){if(n.includes(k))out.push(...SYN[k]);}return out;}
+function isExcluded(r){return S.avoid.some(t=>{const base=norm(t);if(!base)return false;
+  return expandTerm(base).some(n=>
+    norm(r.name).includes(n)||r.tags.some(g=>norm(g).includes(n))||norm(r.cuisine)===n||r.ing.some(i=>norm(i[2]).includes(n)));});}
+function matchInfo(r){const total=r.ing.length;const have=r.ing.filter(i=>hasIng(i[2])).length;return{have,total,pct:have/total};}
+function isLoved(r){return S.love.some(t=>{const n=norm(t);if(!n)return false;
+  return norm(r.cuisine).includes(n)||norm(r.name).includes(n)||r.tags.some(g=>norm(g).includes(n))||r.ing.some(i=>norm(i[2]).includes(n));});}
+function fmtQty(q){if(!q)return"";const whole=Math.floor(q+1e-6);let frac=q-whole;
+  const opts=[[0,""],[0.25,"¼"],[1/3,"⅓"],[0.5,"½"],[2/3,"⅔"],[0.75,"¾"],[1,""]];
+  let best=opts[0],bd=1;for(const o of opts){const d=Math.abs(frac-o[0]);if(d<bd){bd=d;best=o;}}
+  if(bd>0.08)return String(Math.round(q*10)/10);
+  let w=whole,s=best[1];if(best[0]===1){w+=1;s="";}
+  const out=(w>0?w:"")+(w>0&&s?" ":"")+s;return out||String(q);}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200);}
+
+/* ============ NAVIGATION ============ */
+const TITLES={today:"Today",recipes:"Recipes",plan:"This Week",grocery:"Grocery List",pantry:"Pantry",settings:"Settings"};
+const SUBS={today:"",recipes:"Sorted by what you can make right now.",plan:"",grocery:"",pantry:"Keep this current for the best suggestions.",settings:"Preferences for you two."};
+let VIEW="today";
+function show(v){VIEW=v;
+  for(const k of ["today","recipes","plan","grocery","pantry","settings"]){
+    document.getElementById("v-"+k).classList.toggle("hidden",k!==v);
+    const t=document.getElementById("t-"+k);if(t)t.classList.toggle("on",k===v);
+  }
+  document.getElementById("ttl").textContent=TITLES[v];
+  document.getElementById("subttl").textContent=SUBS[v];
+  ({today:renderToday,recipes:renderRecipes,plan:renderPlan,grocery:renderGrocery,pantry:renderPantry,settings:renderSettings})[v]();
+  window.scrollTo({top:0});
+}
+
+/* ============ SHEET ============ */
+function openSheet(html){const b=document.getElementById("backdrop"),s=document.getElementById("sheet");
+  b.classList.remove("hidden");s.innerHTML='<div class="grab"></div>'+html;
+  setTimeout(()=>{b.classList.add("show");s.classList.add("show");},10);}
+function closeSheet(){const b=document.getElementById("backdrop"),s=document.getElementById("sheet");
+  b.classList.remove("show");s.classList.remove("show");setTimeout(()=>{b.classList.add("hidden");s.innerHTML="";},280);}
+
+/* ============ RECIPE SHEET ============ */
+let sheetServ=2;
+function openRecipe(id,planKey){const r=DB[id];sheetServ=S.servings||2;
+  window._sheetRecipe=id;window._planKey=planKey||null;
+  drawRecipe();}
+function drawRecipe(){const r=DB[window._sheetRecipe];const m=matchInfo(r);const f=sheetServ/r.serves;
+  const ings=r.ing.map(i=>{const q=i[0]*f;const have=hasIng(i[2]);
+    return `<div class="ing"><span>${esc(i[2])}${have?'<span class="have">✓ have</span>':""}</span><span class="q">${q?fmtQty(q)+" "+esc(i[1]):"to taste"}</span></div>`;}).join("");
+  const steps=r.steps.map(s=>`<li>${esc(s)}</li>`).join("");
+  const excluded=isExcluded(r)?`<div class="badge avoid" style="display:inline-block;margin:6px 0">contains a food you avoid</div>`:"";
+  openSheet(`
+    <h2>${esc(r.name)}</h2>
+    <div class="muted small">${esc(r.cuisine)} · ${r.time} min · <span class="num">${r.cal}</span> kcal per serving · you have ${m.have}/${m.total} ingredients</div>
+    ${excluded}
+    <h4>Servings</h4>
+    <div class="stepper">
+      <button onclick="bumpServ(-1)" aria-label="Fewer servings">−</button>
+      <span class="v">${sheetServ} serving${sheetServ>1?"s":""}</span>
+      <button onclick="bumpServ(1)" aria-label="More servings">+</button>
+    </div>
+    <div class="muted small" style="text-align:center;margin-top:6px"><span class="num">${r.cal*sheetServ}</span> kcal total</div>
+    <h4>Ingredients</h4>
+    ${ings}
+    <h4>Method</h4>
+    <ol class="steps">${steps}</ol>
+    <div class="btnrow" style="margin-top:18px">
+      <button class="btn ghost" onclick="addMissing(${r.id})">Add missing to grocery</button>
+      <button class="btn" onclick="pickSlot(${r.id})">Add to plan</button>
+    </div>
+  `);}
+function bumpServ(d){sheetServ=Math.min(12,Math.max(1,sheetServ+d));drawRecipe();}
+function addMissing(id){const r=DB[id];const f=sheetServ/r.serves;let n=0;
+  r.ing.forEach(i=>{if(!hasIng(i[2])){const label=i[0]?`${fmtQty(i[0]*f)} ${i[1]} ${i[2]}`.replace(/\s+/g," ").trim():i[2];
+    if(!S.extras.some(e=>norm(e.n)===norm(label))){S.extras.push({n:label,cat:i[3]});n++;}}});
+  save();toast(n?`Added ${n} item${n>1?"s":""} to grocery`:"Nothing missing — you have it all");}
+function pickSlot(id){const r=DB[id];
+  const days=DAYS.map((d,i)=>`<button data-d="${i}" onclick="selDay(${i})" ${i===todayIdx()?'class="on"':""}>${d.slice(0,3)}</button>`).join("");
+  const meals=MEALS.map(m=>`<button data-m="${m}" onclick="selMeal('${m}')" ${m===r.meal?'class="on"':""}>${m[0].toUpperCase()+m.slice(1)}</button>`).join("");
+  window._selDay=todayIdx();window._selMeal=r.meal;
+  openSheet(`
+    <h2>Plan: ${esc(r.name)}</h2>
+    <div class="muted small"><span class="num">${sheetServ}</span> servings · <span class="num">${r.cal}</span> kcal each</div>
+    <h4>Day</h4><div class="slotpick" id="daypick">${days}</div>
+    <h4>Meal</h4><div class="slotpick" style="grid-template-columns:repeat(3,1fr)" id="mealpick">${meals}</div>
+    <button class="btn" style="margin-top:20px" onclick="confirmSlot(${id})">Add to the plan</button>
+  `);}
+function selDay(i){window._selDay=i;document.querySelectorAll("#daypick button").forEach(b=>b.classList.toggle("on",+b.dataset.d===i));}
+function selMeal(m){window._selMeal=m;document.querySelectorAll("#mealpick button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));}
+function confirmSlot(id){S.plan[window._selDay+"-"+window._selMeal]={id,servings:sheetServ};
+  if(!S.history.includes(id))S.history.push(id);
+  save();closeSheet();toast(`${DB[id].name} → ${DAYS[window._selDay]}`);
+  if(VIEW==="plan")renderPlan();if(VIEW==="today")renderToday();}
+
+/* ============ TODAY ============ */
+function renderToday(){const ti=todayIdx();const tk=todayKey();
+  document.getElementById("todayname").textContent=DAYS[ti]+", "+new Date().toLocaleDateString(undefined,{month:"long",day:"numeric"});
+  let cal=0,planned=0;let html="";
+  MEALS.forEach(m=>{const slot=S.plan[ti+"-"+m];
+    if(slot){const r=DB[slot.id];cal+=r.cal;planned++;
+      html+=`<button class="ritem" onclick="openRecipe(${r.id})" style="margin-bottom:10px">
+        <div class="row between"><span class="nm">${esc(r.name)}</span><span class="muted small num">${r.cal} kcal</span></div>
+        <div class="meta">${m[0].toUpperCase()+m.slice(1)} · ${r.time} min · ${slot.servings} servings</div></button>`;}
+    else html+=`<button class="ritem" onclick="show('recipes');setMeal('${m}')" style="margin-bottom:10px">
+        <div class="meta" style="font-size:14px">＋ &nbsp;Plan ${m}</div></button>`;});
+  const snacks=(S.snacks[tk]||[]);snacks.forEach(s=>cal+=s.c);
+  const tgt=S.target||2000;const pct=Math.min(1,cal/tgt);
+  document.getElementById("calnum").textContent=cal;
+  document.getElementById("caltgt").textContent=tgt;
+  const over=cal>tgt;
+  document.getElementById("calring").style.background=
+    `conic-gradient(${over?"var(--danger)":"var(--accent)"} ${pct*360}deg, var(--line) 0deg)`;
+  document.getElementById("todaysum").textContent=planned?`${planned} meal${planned>1?"s":""} planned · ${Math.max(0,tgt-cal)} kcal left${over?" — over target":""}`:"Nothing planned yet — tap a slot below.";
+  document.getElementById("todaymeals").innerHTML=html;
+  document.getElementById("snacklist").innerHTML=snacks.map((s,i)=>
+    `<div class="row between small" style="padding:6px 0;border-bottom:1px dashed var(--line)">
+      <span>${esc(s.n)}</span><span class="row" style="gap:10px"><span class="muted num">${s.c} kcal</span>
+      <button class="muted" onclick="rmSnack(${i})" aria-label="Remove ${esc(s.n)}">✕</button></span></div>`).join("")||'<div class="empty-note">Nothing logged today.</div>';}
+function addSnack(){const n=document.getElementById("snackname").value.trim();const c=parseInt(document.getElementById("snackcal").value,10);
+  if(!n||!c){toast("Add a name and calories");return;}
+  const tk=todayKey();(S.snacks[tk]=S.snacks[tk]||[]).push({n,c});save();
+  document.getElementById("snackname").value="";document.getElementById("snackcal").value="";renderToday();}
+function rmSnack(i){S.snacks[todayKey()].splice(i,1);save();renderToday();}
+
+/* ============ RECIPES ============ */
+let MEALF="all";
+function setMeal(m){MEALF=m;document.querySelectorAll("#mealseg button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+  if(VIEW!=="recipes")show("recipes");else renderRecipes();}
+function renderRecipes(){const q=norm(document.getElementById("rsearch").value||"");
+  const showAvoid=document.getElementById("showavoid").checked;
+  let list=DB.filter(r=>MEALF==="all"||r.meal===MEALF);
+  if(q)list=list.filter(r=>norm(r.name).includes(q)||norm(r.cuisine).includes(q)||r.ing.some(i=>norm(i[2]).includes(q))||r.tags.some(t=>norm(t).includes(q)));
+  const excludedCount=list.filter(isExcluded).length;
+  if(!showAvoid)list=list.filter(r=>!isExcluded(r));
+  list.sort((a,b)=>matchInfo(b).pct-matchInfo(a).pct||a.name.localeCompare(b.name));
+  document.getElementById("rlist").innerHTML=list.map(r=>{const m=matchInfo(r);const exc=isExcluded(r);
+    return `<button class="ritem" onclick="openRecipe(${r.id})">
+      <span class="nm">${esc(r.name)}</span>
+      <span class="meta">${esc(r.cuisine)} · ${r.time} min · <span class="num">${r.cal}</span> kcal/serving</span>
+      <span class="badges">
+        <span class="badge ${m.pct>=0.7?"match":"lo"}">${m.have}/${m.total} on hand</span>
+        ${isLoved(r)?'<span class="badge new">♥ a favorite thing</span>':""}
+        ${exc?'<span class="badge avoid">contains avoided food</span>':""}
+        ${!S.history.includes(r.id)?'':'<span class="badge lo">made before</span>'}
+      </span></button>`;}).join("")||
+    `<div class="empty-note">No matches${!showAvoid&&excludedCount?` — ${excludedCount} hidden by your avoid list`:""}.</div>`;}
+
+/* ============ SUGGEST ============ */
+function suggest(){let pool=DB.filter(r=>!isExcluded(r)&&!S.history.includes(r.id));
+  if(!pool.length)pool=DB.filter(r=>!isExcluded(r));
+  if(!pool.length){toast("Your avoid list excludes everything!");return;}
+  const loved=pool.filter(isLoved);
+  const pick=(loved.length&&Math.random()<0.65?loved:pool)[Math.floor(Math.random()*((loved.length&&Math.random()<0.65?loved:pool).length))];
+  const r=pick||pool[0];const m=matchInfo(r);
+  openSheet(`
+    <div class="muted small" style="letter-spacing:.08em;text-transform:uppercase">Something new to try</div>
+    <h2>${esc(r.name)}</h2>
+    <div class="muted small">${esc(r.cuisine)} · ${r.time} min · <span class="num">${r.cal}</span> kcal/serving · you have ${m.have}/${m.total} ingredients</div>
+    <p class="small" style="margin:12px 0 4px">${esc(r.steps[0])}</p>
+    <div class="btnrow" style="margin-top:16px">
+      <button class="btn quiet" onclick="suggest()">Show another</button>
+      <button class="btn" onclick="openRecipe(${r.id})">See the recipe</button>
+    </div>`);}
+
+/* ============ PLAN ============ */
+function renderPlan(){const ti=todayIdx();
+  document.getElementById("plangrid").innerHTML=DAYS.map((d,i)=>{
+    let dayCal=0;const slots=MEALS.map(m=>{const s=S.plan[i+"-"+m];
+      if(s){const r=DB[s.id];dayCal+=r.cal;
+        return `<button class="slot" onclick="slotMenu(${i},'${m}')"><span class="tag">${MTAG[m]}</span>
+          <span class="what">${esc(r.name)}</span><span class="cal num">${r.cal}</span></button>`;}
+      return `<button class="slot" onclick="pickForSlot(${i},'${m}')"><span class="tag">${MTAG[m]}</span>
+        <span class="what empty">＋ ${m}</span></button>`;}).join("");
+    const tgt=S.target||2000;const over=dayCal>tgt;
+    return `<div class="day ${i===ti?"today":""}"><div class="dh"><b>${d}</b>
+      <span class="muted small num">${dayCal?dayCal+" / "+tgt+" kcal":""}</span></div>${slots}
+      ${dayCal?`<div style="height:10px"></div><div class="calbar ${over?"over":""}"><i style="width:${Math.min(100,dayCal/tgt*100)}%"></i></div>`:'<div style="height:6px"></div>'}</div>`;}).join("");}
+function slotMenu(d,m){const s=S.plan[d+"-"+m];const r=DB[s.id];
+  openSheet(`<h2>${esc(r.name)}</h2><div class="muted small">${DAYS[d]} ${m} · ${s.servings} servings</div>
+    <div class="btnrow" style="margin-top:18px">
+      <button class="btn quiet" onclick="removeSlot(${d},'${m}')">Remove</button>
+      <button class="btn ghost" onclick="pickForSlot(${d},'${m}')">Swap</button>
+      <button class="btn" onclick="openRecipe(${r.id})">Open recipe</button>
+    </div>`);}
+function removeSlot(d,m){delete S.plan[d+"-"+m];save();closeSheet();renderPlan();}
+function pickForSlot(d,m){const list=DB.filter(r=>r.meal===m&&!isExcluded(r)).sort((a,b)=>matchInfo(b).pct-matchInfo(a).pct);
+  openSheet(`<h2>${DAYS[d]} ${m}</h2>
+    <div class="rlist">${list.map(r=>{const mi=matchInfo(r);
+      return `<button class="ritem" onclick="assignQuick(${d},'${m}',${r.id})">
+        <span class="nm">${esc(r.name)}</span>
+        <span class="meta">${esc(r.cuisine)} · ${r.time} min · <span class="num">${r.cal}</span> kcal · ${mi.have}/${mi.total} on hand</span>
+      </button>`;}).join("")}</div>`);}
+function assignQuick(d,m,id){S.plan[d+"-"+m]={id,servings:S.servings||2};
+  if(!S.history.includes(id))S.history.push(id);save();closeSheet();renderPlan();toast("Added to "+DAYS[d]);}
+function clearWeek(){if(!Object.keys(S.plan).length){toast("The week is already empty");return;}
+  openSheet(`<h2>Clear this week?</h2><p class="muted small">Removes every planned meal. Your grocery checkmarks stay.</p>
+    <div class="btnrow" style="margin-top:14px">
+      <button class="btn quiet" onclick="closeSheet()">Keep it</button>
+      <button class="btn danger" style="border:none;background:var(--danger);color:#fff" onclick="S.plan={};save();closeSheet();renderPlan();">Clear week</button>
+    </div>`);}
+
+/* ============ GROCERY ============ */
+function groceryData(){const agg={};
+  for(const key in S.plan){const {id,servings}=S.plan[key];const r=DB[id];const f=servings/r.serves;
+    r.ing.forEach(i=>{if(hasIng(i[2]))return;
+      const k=norm(i[2])+"|"+i[1];
+      if(!agg[k])agg[k]={n:i[2],u:i[1],q:0,cat:i[3]};
+      agg[k].q+=i[0]*f;});}
+  const items=Object.values(agg);
+  S.extras.forEach(e=>items.push({n:e.n,u:"",q:0,cat:e.cat||"o",extra:true}));
+  return items;}
+function renderGrocery(){const items=groceryData();
+  if(!items.length){document.getElementById("glist").innerHTML='<div class="empty-note">Plan some meals and anything you don\'t already have shows up here.</div>';return;}
+  const groups={};items.forEach(i=>{(groups[i.cat]=groups[i.cat]||[]).push(i);});
+  document.getElementById("glist").innerHTML=CATORDER.filter(c=>groups[c]).map(c=>
+    `<div class="gsec"><h4>${CATNAMES[c]}</h4>${groups[c].map(i=>{const k=norm(i.n);const done=!!S.checked[k];
+      return `<button class="gitem ${done?"done":""}" onclick="toggleG('${esc(k).replace(/'/g,"\\'")}')">
+        <span class="box">${done?"✓":""}</span><span class="nm">${esc(i.n)}</span>
+        <span class="q">${i.q?fmtQty(i.q)+" "+esc(i.u):""}</span>
+        ${i.extra?`<span class="muted" onclick="event.stopPropagation();rmExtra('${esc(k).replace(/'/g,"\\'")}')" aria-label="Remove">✕</span>`:""}
+      </button>`;}).join("")}</div>`).join("");}
+function toggleG(k){S.checked[k]=!S.checked[k];save();renderGrocery();}
+function rmExtra(k){S.extras=S.extras.filter(e=>norm(e.n)!==k);delete S.checked[k];save();renderGrocery();}
+function addGrocery(){const v=document.getElementById("gadd").value.trim();if(!v)return;
+  if(!S.extras.some(e=>norm(e.n)===norm(v)))S.extras.push({n:v,cat:"o"});
+  document.getElementById("gadd").value="";save();renderGrocery();}
+function clearChecked(){for(const k in S.checked){if(S.checked[k]){delete S.checked[k];S.extras=S.extras.filter(e=>norm(e.n)!==k);}}save();renderGrocery();toast("Checked items cleared");}
+
+/* ============ PANTRY ============ */
+function chipHtml(arr,fn,bad){return arr.map((v,i)=>
+  `<button class="chip ${bad?"bad":""}" onclick="${fn}(${i})">${esc(v)}<span class="x">✕</span></button>`).join("")||'<span class="empty-note">Nothing here yet.</span>';}
+function renderPantry(){document.getElementById("onhandchips").innerHTML=chipHtml(S.onHand,"rmOnHand");
+  document.getElementById("staplechips").innerHTML=chipHtml(S.staples,"rmStaple");}
+function addFrom(inputId,arr){const el=document.getElementById(inputId);
+  el.value.split(",").map(v=>v.trim()).filter(Boolean).forEach(v=>{if(!arr.some(a=>norm(a)===norm(v)))arr.push(v);});
+  el.value="";save();}
+function addOnHand(){addFrom("onhandadd",S.onHand);renderPantry();}
+function addStaple(){addFrom("stapleadd",S.staples);renderPantry();}
+function rmOnHand(i){S.onHand.splice(i,1);save();renderPantry();}
+function rmStaple(i){S.staples.splice(i,1);save();renderPantry();}
+function confirmPantry(){S.lastPantryCheck=todayKey();save();toast("Pantry marked up to date ✓");}
+
+/* ============ SETTINGS ============ */
+function renderSettings(){document.getElementById("avoidchips").innerHTML=chipHtml(S.avoid,"rmAvoid",true);
+  document.getElementById("lovechips").innerHTML=chipHtml(S.love,"rmLove");
+  document.getElementById("tgt").value=S.target;document.getElementById("serv").value=S.servings;}
+function addAvoid(){addFrom("avoidadd",S.avoid);renderSettings();if(VIEW==="recipes")renderRecipes();}
+function addLove(){addFrom("loveadd",S.love);renderSettings();}
+function rmAvoid(i){S.avoid.splice(i,1);save();renderSettings();}
+function rmLove(i){S.love.splice(i,1);save();renderSettings();}
+function setTarget(v){const n=parseInt(v,10);if(n>500&&n<6000){S.target=n;save();toast("Target updated");}}
+function setServ(v){const n=parseInt(v,10);if(n>=1&&n<=12){S.servings=n;save();toast("Default servings updated");}}
+function resetAll(){openSheet(`<h2>Start completely over?</h2>
+  <p class="muted small">Deletes your pantry, plan, preferences, and logs on this device. This can't be undone.</p>
+  <div class="btnrow" style="margin-top:14px">
+    <button class="btn quiet" onclick="closeSheet()">Cancel</button>
+    <button class="btn" style="background:var(--danger);color:#fff" onclick="localStorage.removeItem(KEY);location.reload()">Erase everything</button>
+  </div>`);}
+
+/* ============ LAUNCH FLOW ============ */
+function launchCheck(){
+  if(!S.onboarded){
+    openSheet(`
+      <div class="muted small" style="letter-spacing:.08em;text-transform:uppercase">Welcome</div>
+      <h2>Our Kitchen</h2>
+      <p class="small" style="margin:10px 0">A meal planner for the two of you. Tell it what you avoid and what you keep on hand, and it figures out what to cook, plans the week, counts calories, and writes the grocery list.</p>
+      <div class="small muted" style="display:flex;flex-direction:column;gap:6px;margin:14px 0">
+        <span>① List foods you don't eat — they'll never be suggested.</span>
+        <span>② Stock your pantry so recipes match what you actually have.</span>
+        <span>③ Plan the week and the grocery list writes itself.</span>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" onclick="S.onboarded=true;save();closeSheet();show('settings')">Set preferences</button>
+        <button class="btn" onclick="S.onboarded=true;save();closeSheet();show('pantry')">Stock pantry</button>
+      </div>
+      <button class="btn quiet" style="margin-top:10px" onclick="S.onboarded=true;save();closeSheet()">Just look around</button>`);
+    return;}
+  if(S.lastPantryCheck!==todayKey()){
+    openSheet(`
+      <h2>Quick check</h2>
+      <p class="small muted" style="margin:8px 0 16px">Are your on-hand ingredients still up to date? Fresh info means better recipe matches and an accurate grocery list.</p>
+      <div class="btnrow">
+        <button class="btn ghost" onclick="S.lastPantryCheck=todayKey();save();closeSheet()">Yes, all current</button>
+        <button class="btn" onclick="S.lastPantryCheck=todayKey();save();closeSheet();show('pantry')">Update now</button>
+      </div>`);}}
+
+show("today");
+launchCheck();
+</script>

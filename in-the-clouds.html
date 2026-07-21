@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2f6ebe">
+<title>In the Clouds</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; overflow:hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:#2f6ebe; color:#fff;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+    touch-action:manipulation;
+  }
+  #sky { position:fixed; inset:0; width:100%; height:100%; display:block; }
+
+  #ui { position:fixed; inset:0; pointer-events:none; display:flex; flex-direction:column; }
+  #ui button, #ui input, #ui .chip { pointer-events:auto; }
+
+  #topbar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 6px;
+  }
+  #brand {
+    font-weight:700; font-size:17px; letter-spacing:.3px;
+    text-shadow:0 1px 8px rgba(0,0,30,.35);
+  }
+  #topbtns { display:flex; gap:8px; }
+  .iconbtn, .chipbtn {
+    border:none; border-radius:14px; padding:8px 11px; font-size:16px;
+    background:rgba(15,25,45,.42); color:#fff; backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px); cursor:pointer;
+  }
+  .chipbtn { font-size:13px; font-weight:600; }
+
+  #goalPill {
+    align-self:center; margin-top:4px; pointer-events:auto; cursor:pointer;
+    background:rgba(15,25,45,.45); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border-radius:20px; padding:8px 16px; font-size:13.5px; font-weight:600;
+    box-shadow:0 2px 12px rgba(0,0,30,.2);
+  }
+  #chips {
+    align-self:center; margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;
+    justify-content:center; max-width:90%;
+  }
+  #chips .chip {
+    background:rgba(255,255,255,.22); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    border-radius:14px; padding:4px 10px; font-size:12px; font-weight:600;
+    text-shadow:0 1px 4px rgba(0,0,30,.3); animation:chipin .5s ease;
+  }
+  @keyframes chipin { from { opacity:0; transform:translateY(6px); } }
+
+  #panel {
+    margin-top:auto; margin:auto 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    background:rgba(15,25,45,.5); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-radius:22px; padding:12px 14px 14px;
+    box-shadow:0 8px 30px rgba(0,0,30,.25);
+  }
+  #envRow { display:flex; gap:7px; margin-bottom:11px; }
+  .envchip {
+    flex:1; border:none; border-radius:14px; padding:7px 2px; font-size:12px; font-weight:600;
+    background:rgba(255,255,255,.12); color:#fff; cursor:pointer; transition:background .2s;
+  }
+  .envchip.on { background:rgba(255,255,255,.38); box-shadow:0 0 0 1.5px rgba(255,255,255,.7) inset; }
+  .envchip .ee { display:block; font-size:17px; margin-bottom:1px; }
+
+  .srow { display:flex; align-items:center; gap:10px; margin-top:9px; }
+  .slabel { width:96px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; }
+  .slabel .se { font-size:16px; }
+  .srow input[type=range] { flex:1; height:30px; accent-color:#fff; }
+  #heat  { accent-color:#f6b04a; }
+  #moist { accent-color:#63b3f0; }
+  #wind  { accent-color:#7ee0c4; }
+
+  #modalWrap {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(5,10,25,.35); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+    z-index:20; padding:22px; animation:fadein .35s ease;
+  }
+  @keyframes fadein { from { opacity:0; } }
+  #modal {
+    background:rgba(22,32,55,.88); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+    border-radius:24px; padding:26px 22px; max-width:400px; width:100%;
+    max-height:80vh; overflow-y:auto; box-shadow:0 16px 50px rgba(0,0,30,.5);
+    text-align:center; animation:pop .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes pop { from { opacity:0; transform:scale(.92) translateY(12px); } }
+  #modal .memoji { font-size:44px; }
+  #modal h2 { font-size:21px; margin:8px 0 4px; }
+  #modal .msub { font-size:12.5px; opacity:.75; font-weight:600; letter-spacing:.5px; text-transform:uppercase; }
+  #modal p { font-size:14.5px; line-height:1.55; margin:12px 0; opacity:.94; text-align:left; }
+  #modal p.center { text-align:center; }
+  #modal .hintbox {
+    background:rgba(255,255,255,.1); border-radius:14px; padding:12px 14px;
+    font-size:13.5px; line-height:1.5; text-align:left; margin:12px 0;
+  }
+  #modal .hintbox b { color:#ffd98a; }
+  #modal .mbtns { display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
+  #modal .mbtn {
+    border:none; border-radius:16px; padding:12px 22px; font-size:15px; font-weight:700;
+    background:#fff; color:#1d3557; cursor:pointer;
+  }
+  #modal .mbtn.ghost { background:rgba(255,255,255,.14); color:#fff; }
+
+  .collgrid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin:14px 0 4px; }
+  .collcard {
+    background:rgba(255,255,255,.09); border-radius:14px; padding:11px 8px;
+    font-size:12.5px; font-weight:600;
+  }
+  .collcard .ce { font-size:24px; display:block; margin-bottom:3px; }
+  .collcard.locked { opacity:.42; }
+
+  #toast {
+    position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 225px);
+    transform:translateX(-50%); z-index:30;
+    background:rgba(15,25,45,.85); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-radius:16px; padding:11px 18px; font-size:13.5px; font-weight:600;
+    max-width:86%; text-align:center; box-shadow:0 6px 24px rgba(0,0,30,.35);
+    animation:toastin .4s cubic-bezier(.2,1.4,.4,1); pointer-events:none;
+  }
+  @keyframes toastin { from { opacity:0; transform:translate(-50%, 14px); } }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<div id="ui">
+  <div id="topbar">
+    <div id="brand">In the Clouds</div>
+    <div id="topbtns">
+      <button class="chipbtn" id="modeBtn">🧭 Journey</button>
+      <button class="iconbtn" id="timeBtn" title="Time of day">☀️</button>
+      <button class="iconbtn" id="collBtn" title="Cloud collection">📔</button>
+      <button class="iconbtn" id="camBtn" title="Save your sky">📷</button>
+    </div>
+  </div>
+  <div id="goalPill" class="hidden"></div>
+  <div id="chips"></div>
+  <div id="panel">
+    <div id="envRow"></div>
+    <div class="srow"><div class="slabel"><span class="se">☀️</span>Sunshine</div><input type="range" id="heat" min="0" max="100" value="55"></div>
+    <div class="srow"><div class="slabel"><span class="se">💧</span>Moisture</div><input type="range" id="moist" min="0" max="100" value="45"></div>
+    <div class="srow"><div class="slabel"><span class="se">🌬️</span>Wind</div><input type="range" id="wind" min="0" max="100" value="15"></div>
+  </div>
+</div>
+
+<div id="modalWrap" class="hidden"><div id="modal"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------------ helpers
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const mixc = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+const rgb = c => `rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+const rgba = (c, a) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+// ------------------------------------------------------------------ canvas
+const canvas = $('sky'), ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1, stars = [];
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const rnd = mulberry32(7);
+  stars = [];
+  for (let i = 0; i < 130; i++)
+    stars.push({ x: rnd() * W, y: rnd() * H * 0.65, s: 0.6 + rnd() * 1.3, tw: 1 + rnd() * 3, ph: rnd() * 6.28 });
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ------------------------------------------------------------------ data
+const TIMES = {
+  day:    { icon:'☀️', top:[47,110,190],  mid:[126,178,229], hor:[205,228,242], cloud:[255,255,255], shade:[168,186,206], ground:1,    tint:[255,255,255], star:0,   sun:{x:.78,y:.18,r:.055,col:[255,244,214],glow:.9,  moon:0} },
+  golden: { icon:'🌇', top:[72,84,140],   mid:[226,152,110], hor:[250,202,122], cloud:[255,224,196], shade:[186,128,118], ground:.8,  tint:[255,190,120], star:0,   sun:{x:.5, y:.6, r:.07, col:[255,214,150],glow:1,   moon:0} },
+  dusk:   { icon:'🌆', top:[38,38,80],    mid:[108,88,148],  hor:[226,138,118], cloud:[216,186,212], shade:[118,98,138],  ground:.5,  tint:[190,120,150], star:.55, sun:{x:.5, y:.72,r:.08, col:[255,170,130],glow:.5, moon:0} },
+  night:  { icon:'🌙', top:[10,15,38],    mid:[27,36,64],    hor:[46,61,92],    cloud:[178,192,218], shade:[68,82,108],   ground:.28, tint:[90,110,160],  star:1,   sun:{x:.76,y:.15,r:.035,col:[235,240,255],glow:.35,moon:1} },
+};
+const TIME_ORDER = ['day','golden','dusk','night'];
+
+const ENVS = {
+  meadow:   { name:'Meadow',    emoji:'🌾', thermal:1.0,  moist:5,   oro:false },
+  ocean:    { name:'Coast',     emoji:'🌊', thermal:.85,  moist:20,  oro:false },
+  desert:   { name:'Desert',    emoji:'🏜️', thermal:1.35, moist:-20, oro:false },
+  mountain: { name:'Mountains', emoji:'⛰️', thermal:.9,   moist:0,   oro:true  },
+};
+
+const CLOUDS = {
+  fog: { name:'Fog', emoji:'🌫️', kind:'layer', count:3, band:[.66,.74], size:.55, drift:.25,
+    fact:"Fog is simply a stratus cloud resting on the ground. When moist air cools overnight, water vapor condenses onto tiny specks of dust — making a cloud you can walk through." },
+  stratus: { name:'Stratus', emoji:'☁️', kind:'layer', count:4, band:[.44,.54], size:.5, drift:.5,
+    fact:"Stratus means “layer” in Latin. A gentle breeze slowly lifts moist air just high enough for it to cool and condense into a smooth, gray blanket across the sky." },
+  cumulus: { name:'Cumulus', emoji:'⛅', kind:'puffy', count:4, band:[.42,.6], size:.34, drift:1,
+    fact:"Cumulus means “heap.” Sunshine warms the ground, warm air rises in invisible bubbles called thermals, and each puffy cloud marks the top of a rising column of air." },
+  stratocumulus: { name:'Stratocumulus', emoji:'🌥️', kind:'lumpy', count:8, band:[.38,.55], size:.26, drift:.8,
+    fact:"Stratocumulus is the most common cloud on Earth. Wind stirs a moist layer into lumpy rolls — enough warmth to make heaps, but a stable “lid” above flattens them into a layer." },
+  cirrus: { name:'Cirrus', emoji:'🪶', kind:'wisp', count:4, band:[.08,.2], size:.4, drift:2.2,
+    fact:"Cirrus live 6–12 km up, where it’s colder than −40 °C — they’re made entirely of ice crystals. Fast winds aloft stretch them into silky streaks that often signal changing weather." },
+  cumulonimbus: { name:'Cumulonimbus', emoji:'⛈️', kind:'tower', count:1, band:[.56,.6], size:.2, drift:.2,
+    fact:"The king of clouds — a cumulus that kept growing, towering 12 km or more. Its top spreads into an anvil where it hits the stratosphere. Lightning, thunder, and downpours live here." },
+  lenticular: { name:'Lenticular', emoji:'🛸', kind:'lens', count:2, band:[.26,.36], size:.3, drift:0,
+    fact:"A secret of the mountains: strong wind flowing over peaks makes standing waves in the air, and lens-shaped clouds form at the wave crests. They hover in place — and get mistaken for UFOs." },
+};
+
+const LEVELS = [
+  { cloud:'fog', env:'meadow',
+    desc:"Every cloud is just water vapor made visible. The easiest one doesn’t even need the sky — fog is a cloud resting on the ground.",
+    hint:"A cool, calm, damp start: <b>moisture high</b>, <b>sunshine low</b>, <b>wind low</b>. A meadow morning is classic." },
+  { cloud:'stratus', env:'meadow',
+    desc:"Warm the morning just a little and fog lifts off the ground, becoming a flat gray blanket overhead: stratus.",
+    hint:"Keep <b>moisture high</b>, nudge <b>sunshine up a little</b> (not too much!), keep the <b>wind gentle</b>." },
+  { cloud:'cumulus', env:'meadow',
+    desc:"The classic fair-weather cloud. Sunshine heats the ground, and bubbles of warm air — thermals — rise and bloom into white heaps.",
+    hint:"Turn <b>sunshine well up</b> with <b>modest moisture</b>. Too damp and the sky thickens over instead." },
+  { cloud:'stratocumulus', env:'ocean',
+    desc:"Earth’s most common cloud: a lumpy, rolling layer, halfway between a blanket and a heap. The coast makes them beautifully.",
+    hint:"<b>Moisture up</b>, <b>mild sunshine</b>, and a <b>stirring breeze</b> — wind is the key that rolls the layer into lumps." },
+  { cloud:'cirrus', env:'meadow',
+    desc:"Way up high, where jets fly, it’s icy cold. Clouds there are made of ice crystals, combed into wisps by fast winds.",
+    hint:"<b>Dry the air out</b>, <b>ease the sunshine</b>, and <b>crank the wind</b> way up." },
+  { cloud:'cumulonimbus', env:'ocean',
+    desc:"The final challenge: push a cumulus until it can’t stop growing. The storm king towers to the edge of the stratosphere.",
+    hint:"<b>Full sunshine</b> over <b>very moist air</b>. The humid coast helps. Stand back." },
+];
+
+// ------------------------------------------------------------------ state
+const state = {
+  heat:55, moist:45, wind:15,
+  env:'meadow', time:'day', mode:'journey',
+  level:0, done:false, discovered:[], seenWelcome:false,
+};
+const activeTime = {}; Object.keys(CLOUDS).forEach(k => activeTime[k] = 0);
+const instances = {};  Object.keys(CLOUDS).forEach(k => instances[k] = []);
+let modalOpen = false, rain = [], lightning = { flash:0, bolt:null, boltT:0 };
+
+function saveGame(){
+  try { localStorage.setItem('inTheClouds.save', JSON.stringify({
+    level:state.level, done:state.done, discovered:state.discovered, seenWelcome:state.seenWelcome })); } catch(e){}
+}
+function loadGame(){
+  try {
+    const s = JSON.parse(localStorage.getItem('inTheClouds.save'));
+    if (s) { state.level = s.level||0; state.done = !!s.done; state.discovered = s.discovered||[]; state.seenWelcome = !!s.seenWelcome; }
+  } catch(e){}
+}
+
+// ------------------------------------------------------------------ physics
+function computeActive(){
+  const env = ENVS[state.env];
+  const heat = state.heat, w = state.wind;
+  const m = clamp(state.moist + env.moist, 0, 100);
+  const heatT = clamp(heat * env.thermal, 0, 140);
+  const a = {};
+  a.cumulonimbus  = heatT >= 75 && m >= 68;
+  a.fog           = m >= 68 && heat <= 28 && w <= 30;
+  a.stratus       = m >= 60 && heat > 28 && heat <= 48 && w <= 55;
+  a.stratocumulus = m >= 55 && heatT > 40 && heatT <= 68 && w >= 30 && w <= 78;
+  a.cumulus       = heatT > 48 && m >= 32 && m <= 72 && !a.cumulonimbus;
+  a.cirrus        = w >= 58 && m >= 15 && m <= 48 && heat <= 60;
+  a.lenticular    = env.oro && w >= 65 && m >= 40 && m <= 78;
+  return a;
+}
+
+// ------------------------------------------------------------------ cloud shapes
+function buildPuffy(rnd, wide){
+  const puffs = [], n = wide ? 5 : 6;
+  // base row
+  for (let i = 0; i < 3; i++)
+    puffs.push({ dx:(i-1)*0.55 + (rnd()-.5)*.15, dy:0.08, r:0.5 + rnd()*.14, a:1 });
+  // top bumps
+  for (let i = 0; i < n; i++){
+    const t = n === 1 ? 0.5 : i/(n-1);
+    puffs.push({ dx:(t-.5)*1.5 + (rnd()-.5)*.12, dy:-0.28 - Math.sin(t*Math.PI)*(wide?0.12:0.3) + (rnd()-.5)*.1,
+                 r:(0.3 + rnd()*.2) * (wide?1.15:1), a:1 });
+  }
+  return puffs;
+}
+function buildTower(rnd){
+  const puffs = [];
+  const rows = [[0,1.1,.5],[-0.75,.95,.46],[-1.5,.8,.43],[-2.2,.66,.4],[-2.85,.52,.38]];
+  for (const [dy, spread, r] of rows){
+    const n = 3 + Math.round(spread*3);
+    for (let i = 0; i < n; i++){
+      const t = i/(n-1);
+      puffs.push({ dx:(t-.5)*2*spread + (rnd()-.5)*.18, dy:dy + (rnd()-.5)*.2, r:r*(0.8 + rnd()*.4), a:1 });
+    }
+  }
+  return puffs;
+}
+function buildWisps(rnd){
+  const wisps = [];
+  for (let i = 0; i < 3; i++)
+    wisps.push({ dx:(rnd()-.5)*1.2, dy:(rnd()-.5)*.7, len:.7 + rnd()*.7, curl:.12 + rnd()*.22, droop:.05 + rnd()*.12 });
+  return wisps;
+}
+function spawnInstance(type, immediate){
+  const def = CLOUDS[type];
+  const seed = (Math.random()*1e9)|0, rnd = mulberry32(seed);
+  const inst = {
+    type, seed,
+    xF: type === 'lenticular' ? (instances[type].length ? 0.68 : 0.34) + (rnd()-.5)*.06
+       : type === 'cumulonimbus' ? 0.5 + (rnd()-.5)*.25
+       : rnd() * 1.2 - 0.1,
+    yF: def.band[0] + rnd() * (def.band[1]-def.band[0]),
+    scale: 0.75 + rnd()*.5,
+    o: immediate ? 0.35 : 0, // opacity
+  };
+  if (def.kind === 'puffy')  inst.puffs = buildPuffy(rnd, false);
+  if (def.kind === 'lumpy')  inst.puffs = buildPuffy(rnd, true);
+  if (def.kind === 'tower')  inst.puffs = buildTower(rnd);
+  if (def.kind === 'wisp')   inst.wisps = buildWisps(rnd);
+  instances[type].push(inst);
+}
+
+// ------------------------------------------------------------------ palette (lerped)
+let pal = JSON.parse(JSON.stringify(TIMES.day));
+function lerpPal(dt){
+  const T = TIMES[state.time], k = 1 - Math.exp(-dt*2.2);
+  for (const key of ['top','mid','hor','cloud','shade','tint']) pal[key] = mixc(pal[key], T[key], k);
+  for (const key of ['ground','star']) pal[key] += (T[key]-pal[key])*k;
+  for (const key of ['x','y','r','glow','moon']) pal.sun[key] += (T.sun[key]-pal.sun[key])*k;
+  pal.sun.col = mixc(pal.sun.col, T.sun.col, k);
+}
+function groundCol(base){ return mixc([base[0]*pal.ground, base[1]*pal.ground, base[2]*pal.ground], pal.tint, 0.16); }
+
+// ------------------------------------------------------------------ drawing
+const HORIZON = 0.72;
+let simT = 0;
+
+function drawSky(){
+  const g = ctx.createLinearGradient(0, 0, 0, H*HORIZON);
+  g.addColorStop(0, rgb(pal.top)); g.addColorStop(.55, rgb(pal.mid)); g.addColorStop(1, rgb(pal.hor));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // stars
+  if (pal.star > 0.03){
+    for (const s of stars){
+      ctx.globalAlpha = pal.star * (0.35 + 0.65*Math.abs(Math.sin(simT*s.tw + s.ph)));
+      ctx.fillStyle = '#eaf0ff'; ctx.fillRect(s.x, s.y, s.s, s.s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // sun / moon
+  const sx = pal.sun.x*W, sy = pal.sun.y*H, sr = pal.sun.r*Math.min(W,H*0.8);
+  let g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr*7);
+  g2.addColorStop(0, rgba(pal.sun.col, 0.4*pal.sun.glow)); g2.addColorStop(1, rgba(pal.sun.col, 0));
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  g2 = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  g2.addColorStop(0, rgba(pal.sun.col, 1)); g2.addColorStop(.8, rgba(pal.sun.col, .95)); g2.addColorStop(1, rgba(pal.sun.col, 0));
+  ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+  if (pal.sun.moon > 0.4){ // crescent bite
+    ctx.globalAlpha = (pal.sun.moon-0.4)/0.6;
+    ctx.fillStyle = rgb(mixc(pal.top, pal.mid, .5));
+    ctx.beginPath(); ctx.arc(sx - sr*.45, sy - sr*.25, sr*.85, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function softBlob(x, y, rx, ry, col, a){
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry/rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, rgba(col, a)); g.addColorStop(.6, rgba(col, a*.75)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function drawPuffyInst(inst, sizeF, isTower){
+  const s = W * sizeF * inst.scale, cx = inst.xF*W, cy = inst.yF*H, a = inst.o;
+  if (a < 0.01) return;
+  // shading pass (bottoms)
+  for (const p of inst.puffs){
+    const sh = isTower && p.dy < -1 ? 0.35 : 0.6;
+    softBlob(cx + p.dx*s, cy + p.dy*s + p.r*s*.3, p.r*s, p.r*s*.85, pal.shade, a*sh*p.a);
+  }
+  // light pass
+  for (const p of inst.puffs)
+    softBlob(cx + p.dx*s - p.r*s*.06, cy + p.dy*s - p.r*s*.12, p.r*s*.96, p.r*s*.82, pal.cloud, a*p.a);
+  if (isTower){ // anvil
+    const topY = cy - 3.2*s;
+    softBlob(cx + s*.45, topY, s*2.3, s*.42, pal.cloud, a*.9);
+    softBlob(cx + s*.2, topY + s*.28, s*1.6, s*.3, pal.shade, a*.4);
+  }
+}
+
+function drawLayerInst(inst, sizeF, isFog){
+  const a = inst.o; if (a < 0.01) return;
+  const cx = inst.xF*W, cy = inst.yF*H, rx = W*sizeF*inst.scale*1.6;
+  const col = mixc(pal.cloud, pal.shade, isFog ? 0.2 : 0.42);
+  softBlob(cx, cy, rx, rx*.16, col, a*.75);
+  softBlob(cx + rx*.3, cy + rx*.05, rx*.7, rx*.12, col, a*.6);
+  softBlob(cx - rx*.35, cy - rx*.04, rx*.6, rx*.1, mixc(col, pal.cloud, .5), a*.55);
+  if (isFog){ // ground-hugging veil
+    const g = ctx.createLinearGradient(0, H*0.6, 0, H);
+    g.addColorStop(0, rgba(col, 0)); g.addColorStop(.55, rgba(col, a*.55)); g.addColorStop(1, rgba(col, a*.75));
+    ctx.fillStyle = g; ctx.fillRect(0, H*0.6, W, H*0.4);
+  }
+}
+
+function drawWispInst(inst, sizeF){
+  const a = inst.o; if (a < 0.01) return;
+  const s = W*sizeF*inst.scale, cx = inst.xF*W, cy = inst.yF*H;
+  ctx.lineCap = 'round';
+  for (const wsp of inst.wisps){
+    const x0 = cx + wsp.dx*s - wsp.len*s/2, y0 = cy + wsp.dy*s;
+    for (let pass = 0; pass < 4; pass++){
+      ctx.strokeStyle = rgba(pal.cloud, a*0.10*(pass+1)/2);
+      ctx.lineWidth = (5 - pass*1.2) * (s/140);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + pass*1.5);
+      ctx.quadraticCurveTo(x0 + wsp.len*s*.45, y0 - wsp.curl*s + pass, x0 + wsp.len*s, y0 + wsp.droop*s + pass*2);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawLensInst(inst, sizeF){
+  const a = inst.o; if (a < 0.01) return;
+  const s = W*sizeF*inst.scale, cx = inst.xF*W, cy = inst.yF*H;
+  for (let i = 0; i < 3; i++){
+    const rx = s*(1 - i*.26), ry = rx*.22;
+    softBlob(cx + i*s*.05, cy - i*s*.2, rx, ry, i === 0 ? mixc(pal.cloud, pal.shade, .3) : pal.cloud, a*(.85 - i*.12));
+  }
+}
+
+// -------- environments
+function drawGround(){
+  const hy = H*HORIZON, env = state.env;
+  if (env === 'ocean'){
+    const g = ctx.createLinearGradient(0, hy, 0, H);
+    g.addColorStop(0, rgb(groundCol([52,105,150]))); g.addColorStop(1, rgb(groundCol([22,55,95])));
+    ctx.fillStyle = g; ctx.fillRect(0, hy, W, H-hy);
+    ctx.strokeStyle = rgba(mixc(pal.cloud, pal.tint, .3), .18); ctx.lineWidth = 1.5;
+    for (let i = 0; i < 5; i++){
+      const y = hy + (H-hy)*(0.15 + i*0.18);
+      ctx.beginPath();
+      for (let x = -10; x <= W+10; x += 24)
+        ctx.lineTo(x, y + Math.sin(x*.045 + simT*1.2 + i*2)*2);
+      ctx.stroke();
+    }
+    // sun glint
+    if (pal.sun.y > 0.45){
+      const g3 = ctx.createLinearGradient(0, hy, 0, H);
+      g3.addColorStop(0, rgba(pal.sun.col, .3*pal.sun.glow)); g3.addColorStop(1, rgba(pal.sun.col, 0));
+      ctx.fillStyle = g3; ctx.fillRect(pal.sun.x*W - W*.06, hy, W*.12, H-hy);
+    }
+    // beach strip
+    ctx.fillStyle = rgb(groundCol([205,180,140]));
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W*.4, H - (H-hy)*.45, W, H); ctx.closePath(); ctx.fill();
+  }
+  else if (env === 'desert'){
+    ctx.fillStyle = rgb(groundCol([200,164,112]));
+    ctx.beginPath(); ctx.moveTo(0, hy+18); ctx.quadraticCurveTo(W*.3, hy-8, W*.62, hy+22); ctx.quadraticCurveTo(W*.85, hy+40, W, hy+26); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = rgb(groundCol([172,132,86]));
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W*.35, hy + (H-hy)*.35, W*.75, H*.93); ctx.quadraticCurveTo(W*.9, H*.9, W, H*.96); ctx.lineTo(W, H); ctx.fill();
+  }
+  else if (env === 'mountain'){
+    // far range
+    ctx.fillStyle = rgb(groundCol([118,128,158]));
+    ctx.beginPath(); ctx.moveTo(0, hy+10);
+    ctx.lineTo(W*.18, hy-H*.1); ctx.lineTo(W*.34, hy); ctx.lineTo(W*.52, hy-H*.14); ctx.lineTo(W*.7, hy-4); ctx.lineTo(W*.86, hy-H*.09); ctx.lineTo(W, hy+8);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    // snow caps
+    ctx.fillStyle = rgba(mixc([245,248,252], pal.tint, .15), .9*Math.max(.35, pal.ground));
+    for (const [px, py] of [[.18, -.1], [.52, -.14], [.86, -.09]]){
+      ctx.beginPath(); ctx.moveTo(W*px, hy + H*py);
+      ctx.lineTo(W*px - W*.035, hy + H*py + H*.032); ctx.lineTo(W*px + W*.035, hy + H*py + H*.032); ctx.fill();
+    }
+    // near range
+    ctx.fillStyle = rgb(groundCol([72,84,110]));
+    ctx.beginPath(); ctx.moveTo(0, H*.88); ctx.lineTo(W*.22, hy+H*.05); ctx.lineTo(W*.45, H*.9); ctx.lineTo(W*.68, hy+H*.09); ctx.lineTo(W, H*.92); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  }
+  else { // meadow
+    ctx.fillStyle = rgb(groundCol([108,152,92]));
+    ctx.beginPath(); ctx.moveTo(0, hy+14); ctx.quadraticCurveTo(W*.45, hy-14, W, hy+20); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = rgb(groundCol([76,116,66]));
+    ctx.beginPath(); ctx.moveTo(0, H); ctx.quadraticCurveTo(W*.55, hy + (H-hy)*.3, W, H*.96); ctx.lineTo(W, H); ctx.fill();
+    // little trees
+    for (const [tx, ts] of [[.14, 1], [.2, .7], [.82, .9]]){
+      const bx = W*tx, by = hy + (H-hy)*.32, r = 11*ts;
+      ctx.fillStyle = rgb(groundCol([50,84,48]));
+      ctx.fillRect(bx-1.5*ts, by, 3*ts, 9*ts);
+      ctx.beginPath(); ctx.arc(bx, by-r*.5, r, 0, 7); ctx.arc(bx-r*.7, by-r*.1, r*.7, 0, 7); ctx.arc(bx+r*.7, by-r*.1, r*.7, 0, 7); ctx.fill();
+    }
+  }
+}
+
+// -------- rain & lightning
+function updateWeatherFX(dt, cbMature){
+  const targetDrops = cbMature ? 90 : 0;
+  const cb = instances.cumulonimbus[0];
+  while (rain.length < targetDrops && cb)
+    rain.push({ x:cb.xF*W + (Math.random()-.5)*W*.42, y:cb.yF*H + Math.random()*H*.25, spd:(500+Math.random()*250), len:10+Math.random()*8 });
+  if (!cbMature) rain.length = Math.max(0, rain.length - 3);
+  for (const d of rain){
+    d.y += d.spd*dt; d.x += state.wind*.5*dt;
+    if (d.y > H*HORIZON + 20 && cb){ d.y = cb.yF*H + Math.random()*30; d.x = cb.xF*W + (Math.random()-.5)*W*.42; }
+  }
+  // lightning
+  lightning.flash *= Math.pow(.03, dt);
+  if (cbMature && cb && Math.random() < dt*.22){
+    lightning.flash = .55;
+    const pts = [], x0 = cb.xF*W + (Math.random()-.5)*W*.2;
+    let x = x0, y = cb.yF*H + 20;
+    pts.push([x, y]);
+    while (y < H*HORIZON){ y += 22 + Math.random()*26; x += (Math.random()-.5)*38; pts.push([x, y]); }
+    lightning.bolt = pts; lightning.boltT = .18;
+  }
+  lightning.boltT -= dt;
+}
+function drawWeatherFX(){
+  if (rain.length){
+    ctx.strokeStyle = rgba(mixc([170,190,220], pal.cloud, .3), .4); ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (const d of rain){ ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + state.wind*.008*d.len, d.y + d.len); }
+    ctx.stroke();
+  }
+  if (lightning.bolt && lightning.boltT > 0){
+    ctx.strokeStyle = 'rgba(255,255,225,.95)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(255,255,200,.9)'; ctx.shadowBlur = 12;
+    ctx.beginPath(); lightning.bolt.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  if (lightning.flash > 0.02){
+    ctx.fillStyle = `rgba(255,255,240,${lightning.flash*.5})`; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// ------------------------------------------------------------------ simulation
+const DRAW_ORDER = ['cirrus','lenticular','stratocumulus','cumulonimbus','cumulus','stratus']; // fog drawn after ground
+let lastT = performance.now();
+
+function tick(now){
+  const dt = Math.min((now - lastT)/1000, 0.1); lastT = now; simT += dt;
+  const active = computeActive();
+
+  for (const type of Object.keys(CLOUDS)){
+    const def = CLOUDS[type], list = instances[type];
+    activeTime[type] = active[type] ? activeTime[type] + dt : Math.max(0, activeTime[type] - dt*2.5);
+    // spawn / fade
+    if (active[type] && list.length < def.count) spawnInstance(type, list.length === 0);
+    for (let i = list.length - 1; i >= 0; i--){
+      const inst = list[i];
+      const target = active[type] ? 1 : 0;
+      inst.o += (target - inst.o) * Math.min(1, dt * (target ? .45 : .8));
+      if (!active[type] && inst.o < 0.015){ list.splice(i, 1); continue; }
+      // drift
+      inst.xF += (state.wind/100) * def.drift * dt * 0.045;
+      if (inst.xF > 1.25) inst.xF -= 1.5;
+    }
+  }
+
+  const cbMature = activeTime.cumulonimbus > 2.5;
+  updateWeatherFX(dt, cbMature);
+  lerpPal(dt);
+
+  // ---- draw
+  drawSky();
+  for (const type of DRAW_ORDER){
+    const def = CLOUDS[type];
+    for (const inst of instances[type]){
+      if (def.kind === 'puffy')  drawPuffyInst(inst, def.size, false);
+      if (def.kind === 'lumpy')  drawPuffyInst(inst, def.size, false);
+      if (def.kind === 'tower')  drawPuffyInst(inst, def.size, true);
+      if (def.kind === 'layer')  drawLayerInst(inst, def.size, false);
+      if (def.kind === 'wisp')   drawWispInst(inst, def.size);
+      if (def.kind === 'lens')   drawLensInst(inst, def.size);
+    }
+  }
+  drawGround();
+  for (const inst of instances.fog) drawLayerInst(inst, CLOUDS.fog.size, true);
+  drawWeatherFX();
+
+  checkProgress();
+  requestAnimationFrame(tick);
+}
+
+// ------------------------------------------------------------------ progression
+let chipTimer = 0;
+function checkProgress(){
+  // discoveries (any mode)
+  for (const type of Object.keys(CLOUDS)){
+    if (activeTime[type] > 3.2 && !state.discovered.includes(type)){
+      state.discovered.push(type); saveGame();
+      const isJourneyTarget = state.mode === 'journey' && !state.done && LEVELS[state.level] && LEVELS[state.level].cloud === type;
+      if (!modalOpen && !isJourneyTarget)
+        toast(`${CLOUDS[type].emoji} New cloud discovered — ${CLOUDS[type].name}! Added to your collection.`);
+    }
+  }
+  // journey level completion
+  if (state.mode === 'journey' && !state.done && !modalOpen){
+    const lvl = LEVELS[state.level];
+    if (lvl && activeTime[lvl.cloud] > 3.2) showSuccess(lvl.cloud);
+  }
+  // active-cloud chips (throttled)
+  if ((simT - chipTimer) > 0.4){
+    chipTimer = simT;
+    const names = Object.keys(CLOUDS).filter(t => activeTime[t] > 1);
+    $('chips').innerHTML = names.map(t => `<span class="chip">${CLOUDS[t].emoji} ${CLOUDS[t].name}</span>`).join('');
+  }
+}
+
+// ------------------------------------------------------------------ UI
+function showModal(html){ modalOpen = true; $('modal').innerHTML = html; $('modalWrap').classList.remove('hidden'); }
+function closeModal(){ modalOpen = false; $('modalWrap').classList.add('hidden'); }
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
+}
+
+function showWelcome(){
+  showModal(`
+    <div class="memoji">⛅</div>
+    <h2>In the Clouds</h2>
+    <p class="center">Grow real clouds from real weather. Mix sunshine, moisture, and wind — then relax, experiment, and paint the sky.</p>
+    <div class="mbtns">
+      <button class="mbtn" id="mBegin">Begin the Journey</button>
+      <button class="mbtn ghost" id="mFree">Free Play</button>
+    </div>`);
+  $('mBegin').onclick = () => { state.seenWelcome = true; saveGame(); closeModal(); showLevelIntro(); };
+  $('mFree').onclick  = () => { state.seenWelcome = true; saveGame(); closeModal(); setMode('free'); };
+}
+function showLevelIntro(){
+  const lvl = LEVELS[state.level], c = CLOUDS[lvl.cloud], env = ENVS[lvl.env];
+  showModal(`
+    <div class="memoji">${c.emoji}</div>
+    <div class="msub">Level ${state.level+1} of ${LEVELS.length}</div>
+    <h2>Make ${c.name}</h2>
+    <p>${lvl.desc}</p>
+    <div class="hintbox">🧪 <b>Recipe:</b> ${lvl.hint}<br><span style="opacity:.75">Suggested spot: ${env.emoji} ${env.name}</span></div>
+    <div class="mbtns"><button class="mbtn" id="mGo">Let’s make weather</button></div>`);
+  $('mGo').onclick = () => { closeModal(); updateGoalPill(); };
+}
+function showSuccess(type){
+  const c = CLOUDS[type], last = state.level === LEVELS.length - 1;
+  showModal(`
+    <div class="memoji">${c.emoji}</div>
+    <div class="msub">Cloud formed!</div>
+    <h2>You made ${c.name}</h2>
+    <p>${c.fact}</p>
+    <div class="mbtns"><button class="mbtn" id="mNext">${last ? 'Finish the Journey' : 'Next Level'}</button></div>`);
+  $('mNext').onclick = () => {
+    closeModal();
+    if (last){ state.done = true; saveGame(); showFinale(); }
+    else { state.level++; saveGame(); showLevelIntro(); }
+  };
+}
+function showFinale(){
+  showModal(`
+    <div class="memoji">🌈</div>
+    <h2>Sky Master</h2>
+    <p class="center">You’ve made every major cloud, from fog on the grass to the storm king itself. The whole sky is yours now.</p>
+    <div class="hintbox">🎨 <b>Free Play unlocked:</b> layer clouds, change the light with ${TIMES.day.icon}→${TIMES.night.icon}, and save your skies with 📷.<br><br>🛸 <i>Rumor: strange saucers hover over windy mountain peaks…</i></div>
+    <div class="mbtns"><button class="mbtn" id="mFP">Paint the sky</button></div>`);
+  $('mFP').onclick = () => { closeModal(); setMode('free'); };
+}
+function showCollection(){
+  const cards = Object.keys(CLOUDS).map(t => {
+    const c = CLOUDS[t], got = state.discovered.includes(t);
+    return `<div class="collcard ${got ? '' : 'locked'}"><span class="ce">${got ? c.emoji : '❔'}</span>${got ? c.name : '???'}</div>`;
+  }).join('');
+  showModal(`
+    <div class="memoji">📔</div>
+    <h2>Cloud Collection</h2>
+    <p class="center">${state.discovered.length} of ${Object.keys(CLOUDS).length} clouds discovered</p>
+    <div class="collgrid">${cards}</div>
+    <div class="mbtns"><button class="mbtn ghost" id="mClose">Back to the sky</button></div>`);
+  $('mClose').onclick = closeModal;
+}
+
+function updateGoalPill(){
+  const pill = $('goalPill');
+  if (state.mode !== 'journey'){ pill.classList.add('hidden'); return; }
+  pill.classList.remove('hidden');
+  if (state.done){ pill.textContent = '🌈 Sky Master — every cloud made!'; return; }
+  const c = CLOUDS[LEVELS[state.level].cloud];
+  pill.textContent = `${c.emoji} Goal: make ${c.name} · tap for hint`;
+}
+function setMode(m){
+  state.mode = m;
+  $('modeBtn').textContent = m === 'journey' ? '🧭 Journey' : '🎨 Free Play';
+  updateGoalPill();
+}
+function setEnv(e){
+  state.env = e;
+  document.querySelectorAll('.envchip').forEach(b => b.classList.toggle('on', b.dataset.env === e));
+}
+function setTime(t){ state.time = t; $('timeBtn').textContent = TIMES[t].icon; }
+
+// wiring
+$('heat').oninput  = e => state.heat  = +e.target.value;
+$('moist').oninput = e => state.moist = +e.target.value;
+$('wind').oninput  = e => state.wind  = +e.target.value;
+$('goalPill').onclick = () => { if (!state.done) showLevelIntro(); };
+$('collBtn').onclick = showCollection;
+$('modeBtn').onclick = () => {
+  if (state.mode === 'journey') setMode('free');
+  else { setMode('journey'); if (!state.done) showLevelIntro(); }
+};
+$('timeBtn').onclick = () => setTime(TIME_ORDER[(TIME_ORDER.indexOf(state.time)+1) % TIME_ORDER.length]);
+$('modalWrap').onclick = e => { if (e.target === $('modalWrap') && state.seenWelcome) closeModal(); };
+
+const envRow = $('envRow');
+for (const key of Object.keys(ENVS)){
+  const b = document.createElement('button');
+  b.className = 'envchip'; b.dataset.env = key;
+  b.innerHTML = `<span class="ee">${ENVS[key].emoji}</span>${ENVS[key].name}`;
+  b.onclick = () => setEnv(key);
+  envRow.appendChild(b);
+}
+
+// photo
+$('camBtn').onclick = async () => {
+  const tmp = document.createElement('canvas');
+  tmp.width = canvas.width; tmp.height = canvas.height;
+  const tctx = tmp.getContext('2d');
+  tctx.drawImage(canvas, 0, 0);
+  tctx.font = `600 ${13*DPR}px -apple-system, sans-serif`;
+  tctx.fillStyle = 'rgba(255,255,255,.65)'; tctx.textAlign = 'right';
+  tctx.fillText('☁️ In the Clouds', tmp.width - 14*DPR, tmp.height - 14*DPR);
+  tmp.toBlob(async blob => {
+    if (!blob) return;
+    const file = new File([blob], `my-sky-${Date.now()}.png`, { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })){
+      try { await navigator.share({ files:[file], title:'My sky — In the Clouds' }); return; } catch(e){}
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('📷 Sky saved ✨');
+  }, 'image/png');
+};
+
+// debug / test hook
+window.__itc = {
+  state, activeTime, computeActive,
+  set(h, m, w){ state.heat = h; state.moist = m; state.wind = w;
+    $('heat').value = h; $('moist').value = m; $('wind').value = w; },
+  setEnv, setTime, setMode, closeModal, showLevelIntro,
+};
+
+// ------------------------------------------------------------------ init
+loadGame();
+setEnv('meadow'); setTime('day'); setMode('journey');
+if (!state.seenWelcome) showWelcome();
+else if (state.done) updateGoalPill();
+else showLevelIntro();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
